@@ -60,7 +60,7 @@ def apply_camera_configuration(cv2_vid_capture: cv2.VideoCapture,
     should_apply_exposure = initial_config or prior_config.exposure_mode != config.exposure_mode or prior_config.exposure != config.exposure
     should_apply_resolution = initial_config or prior_config.resolution != config.resolution
     should_apply_framerate = False  # framerate application is disabled
-    should_apply_capture_fourcc = initial_config or prior_config.capture_fourcc != config.capture_fourcc
+    should_apply_capture_fourcc = should_apply_resolution or prior_config.capture_fourcc != config.capture_fourcc
 
     try:
         if not cv2_vid_capture.isOpened():

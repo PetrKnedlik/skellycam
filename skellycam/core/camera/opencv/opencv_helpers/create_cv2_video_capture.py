@@ -54,6 +54,9 @@ def create_cv2_video_capture(config: CameraConfig, retry_count: int = 5) -> tupl
             capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.capture_fourcc))
         capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.resolution.width)
         capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.resolution.height)
+        # DirectShow resets the pixel format on resolution change, so set fourcc again.
+        if config.capture_fourcc:
+            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.capture_fourcc))
         if config.framerate > 0:
             capture.set(cv2.CAP_PROP_FPS, config.framerate)
 
