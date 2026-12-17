@@ -60,8 +60,6 @@ def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) 
             capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc))
         if config.framerate > 0:
             capture.set(cv2.CAP_PROP_FPS, config.framerate)
-        if config.stereo_side is not None:
-            capture.set(cv2.CAP_PROP_GAIN, OV580_GAIN)
 
         # Minimize the driver-side frame buffer to reduce stale-frame latency.
         # This makes grab() timestamps a tighter proxy for actual frame capture time.
@@ -87,6 +85,8 @@ def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) 
             raise FailedToReadFrameFromCameraException()
     if not isinstance(capture, cv2.VideoCapture) or not capture.isOpened():
         raise FailedToOpenCameraException(f"Failed to open camera {config.camera_index} after {retry_count} attempts.")
+    if config.stereo_side is not None:
+        capture.set(cv2.CAP_PROP_GAIN, OV580_GAIN)
     # Stereo sides share one capture: later sides only apply what differs from the previous side
     extracted_configs = [apply_camera_configuration(cv2_vid_capture=capture,
                                                     prior_config=configs[i - 1] if i else None,

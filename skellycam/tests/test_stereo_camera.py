@@ -180,6 +180,7 @@ def test_stereo_settings_update_keeps_both_sides_in_sync(monkeypatch: pytest.Mon
 class _FakeOpenCapture:
     def __init__(self, *args: object) -> None:
         self.props: dict[int, float] = {}
+        self.calls: list[str | int] = []
         _opened.append(self)
 
     def isOpened(self) -> bool:
@@ -187,12 +188,14 @@ class _FakeOpenCapture:
 
     def set(self, prop: int, value: float) -> bool:
         self.props[prop] = value
+        self.calls.append(prop)
         return True
 
     def get(self, prop: int) -> float:
         return self.props.get(prop, 0)
 
     def read(self, image=None):
+        self.calls.append("read")
         return True, np.zeros((808, 3448, 3), dtype=np.uint8)
 
 
@@ -214,3 +217,5 @@ def test_gain_is_raised_only_for_the_stereo_camera(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(module, "apply_camera_configuration", lambda cv2_vid_capture, prior_config, config: config)
     inspect.unwrap(module.create_cv2_video_capture)([CameraConfig(camera_id=camera_id, camera_index=1)])
     assert _opened[0].props.get(cv2.CAP_PROP_GAIN) == expected_gain
+    if expected_gain is not None:
+        assert _opened[0].calls.index("read") < _opened[0].calls.index(cv2.CAP_PROP_GAIN)
