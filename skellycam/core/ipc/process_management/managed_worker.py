@@ -4,18 +4,18 @@ ManagedWorker: ABC for managed processes and threads with a common interface.
 WorkerMode enum lets callers swap between multiprocessing.Process and
 threading.Thread backends. Both provide:
   - Escalating shutdown (wait → terminate → kill, always joins)
-  - Unhandled exception → sets global_kill_flag
+  - Unhandled exception → sets shutdown_flag
   - Common interface for pid, exitcode, is_alive, join, start, etc.
 
 ManagedProcess additionally:
-  - Installs SIGTERM/SIGINT handlers in child → sets global_kill_flag
+  - Installs SIGTERM/SIGINT handlers in child → sets shutdown_flag
   - Auto child-process logging config (including ws log forwarding)
   - atexit safety net (only fires on unclean exit)
   - Queue feeder thread cancellation so processes exit promptly
 
 ManagedThread:
   - Shares parent's logging config (no queue-based logging needed)
-  - Cannot be force-killed; terminate/kill set the global_kill_flag
+  - Cannot be force-killed; terminate/kill set the shutdown_flag
     and rely on the worker function checking it
 """
 import abc
@@ -50,10 +50,10 @@ class ManagedWorker(abc.ABC):
         self,
         *,
         name: str,
-        global_kill_flag: Synchronized,
+        shutdown_flag: Synchronized,
     ) -> None:
         self._name = name
-        self._global_kill_flag = global_kill_flag
+        self._shutdown_flag = shutdown_flag
         self._intentionally_terminated: bool = False
 
     @property
@@ -96,9 +96,9 @@ class ManagedWorker(abc.ABC):
         Escalating shutdown for a single worker. Always joins to prevent
         zombies or leaked threads.
 
-        Does NOT touch global_kill_flag — that's the caller's responsibility.
+        Does NOT touch shutdown_flag — that's the caller's responsibility.
         The caller (CameraManager.close or WorkerRegistry.shutdown_all)
-        already told the worker to stop via ipc flags or the global kill flag.
+        already told the worker to stop via ipc flags or the owner shutdown flag.
 
         1. Wait for worker to exit on its own
         2. terminate() → wait
@@ -157,7 +157,7 @@ def _process_entry_point(
     *,
     target_fn: Callable[..., None],
     name: str,
-    global_kill_flag: Synchronized,
+    shutdown_flag: Synchronized,
     log_queue: multiprocessing.queues.Queue | None,
     worker_kwargs: dict,
 ) -> None:
@@ -165,16 +165,16 @@ def _process_entry_point(
     Entry point for child processes. Runs in the spawned process.
 
     Installs signal handlers, configures logging, runs the target function,
-    and sets the global kill flag on unhandled exceptions.
+    and sets the owner shutdown flag on unhandled exceptions.
     """
 
     def _on_signal(signum: int, frame: object) -> None:
         sig_name = signal.Signals(signum).name
         logger.info(
             f"ManagedProcess {name} (PID: {os.getpid()}) "
-            f"received {sig_name}, setting global kill flag"
+            f"received {sig_name}, setting owner shutdown flag"
         )
-        global_kill_flag.value = True
+        shutdown_flag.value = True
 
     signal.signal(signal.SIGTERM, _on_signal)
     signal.signal(signal.SIGINT, _on_signal)
@@ -185,12 +185,12 @@ def _process_entry_point(
     clean_exit = False
 
     def _atexit_safety_net() -> None:
-        if not clean_exit and not global_kill_flag.value:
+        if not clean_exit and not shutdown_flag.value:
             logger.warning(
                 f"ManagedProcess {name} (PID: {os.getpid()}) "
-                f"exiting uncleanly — setting global kill flag"
+                f"exiting uncleanly — setting owner shutdown flag"
             )
-            global_kill_flag.value = True
+            shutdown_flag.value = True
 
     atexit.register(_atexit_safety_net)
 
@@ -204,7 +204,7 @@ def _process_entry_point(
             f"Unhandled exception in ManagedProcess {name} "
             f"(PID: {os.getpid()}): {e}"
         )
-        global_kill_flag.value = True
+        shutdown_flag.value = True
         raise
     finally:
         # Cancel queue feeder threads so the process can exit promptly
@@ -228,12 +228,12 @@ class ManagedProcess(ManagedWorker):
         *,
         target: Callable[..., None],
         name: str,
-        global_kill_flag: Synchronized,
+        shutdown_flag: Synchronized,
         log_queue: multiprocessing.queues.Queue | None,
         daemon: bool = True,
         kwargs: dict | None = None,
     ) -> None:
-        super().__init__(name=name, global_kill_flag=global_kill_flag)
+        super().__init__(name=name, shutdown_flag=shutdown_flag)
         self._log_queue = log_queue
         self._process = multiprocessing.Process(
             target=_process_entry_point,
@@ -242,7 +242,7 @@ class ManagedProcess(ManagedWorker):
             kwargs=dict(
                 target_fn=target,
                 name=name,
-                global_kill_flag=global_kill_flag,
+                shutdown_flag=shutdown_flag,
                 log_queue=log_queue,
                 worker_kwargs=kwargs or {},
             ),
@@ -292,12 +292,12 @@ class ManagedThread(ManagedWorker):
         *,
         target: Callable[..., None],
         name: str,
-        global_kill_flag: Synchronized,
+        shutdown_flag: Synchronized,
         log_queue: multiprocessing.queues.Queue | None,
         daemon: bool = True,
         kwargs: dict | None = None,
     ) -> None:
-        super().__init__(name=name, global_kill_flag=global_kill_flag)
+        super().__init__(name=name, shutdown_flag=shutdown_flag)
         self._target_fn = target
         self._worker_kwargs = kwargs or {}
         self._exitcode: int | None = None
@@ -317,7 +317,7 @@ class ManagedThread(ManagedWorker):
                 f"Unhandled exception in ManagedThread {self.name}: {e}"
             )
             self._exitcode = 1
-            self._global_kill_flag.value = True
+            self._shutdown_flag.value = True
             raise
         finally:
             logger.debug(f"ManagedThread {self.name} (TID: {threading.get_ident()}) exiting")
@@ -343,15 +343,15 @@ class ManagedThread(ManagedWorker):
         return self._exitcode
 
     def terminate(self) -> None:
-        """Threads cannot receive SIGTERM. Sets the global kill flag instead."""
+        """Threads cannot receive SIGTERM. Sets the owner shutdown flag instead."""
         logger.debug(
             f"ManagedThread {self.name} cannot be terminated directly, setting kill flag"
         )
-        self._global_kill_flag.value = True
+        self._shutdown_flag.value = True
 
     def kill(self) -> None:
-        """Threads cannot be force-killed. Sets the global kill flag instead."""
+        """Threads cannot be force-killed. Sets the owner shutdown flag instead."""
         logger.warning(
             f"ManagedThread {self.name} cannot be force-killed, setting kill flag"
         )
-        self._global_kill_flag.value = True
+        self._shutdown_flag.value = True

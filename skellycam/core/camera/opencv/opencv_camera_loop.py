@@ -75,6 +75,10 @@ def run_opencv_camera_loop(cameras: list[LoopCamera],
                 if len(frame_durations_seconds) >= 30:
                     framerate = 1.0 / np.median(np.array(frame_durations_seconds))
 
+            if not ipc.should_continue:
+                break
+            if not frame_success:
+                raise RuntimeError(f"Camera {camera_ids} failed to capture a frame after {MAX_FAIL_COUNT} attempts.")
             fail_count = 0
             # NOTE - Get `should_record` flags BEFORE unsetting 'grabbing_frame' to avoid
             # potential race-condition-generating flag setting gaps between cameras
@@ -114,7 +118,7 @@ def run_opencv_camera_loop(cameras: list[LoopCamera],
         for camera in cameras:
             camera.status.signal_error()
         logger.exception(f"Exception occurred in camera loop for Camera: {camera_ids} - {e}")
-        ipc.kill_everything()
+        ipc.should_continue = False
         raise
     finally:
         for camera in cameras:

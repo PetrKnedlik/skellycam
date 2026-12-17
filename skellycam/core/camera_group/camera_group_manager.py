@@ -56,12 +56,7 @@ class CameraGroupManager:
             # of finding this one and trying to "update" a group whose workers
             # already exited.
             logger.error(f"Camera group {camera_group.id} failed to start, tearing it down")
-            try:
-                await camera_group.close()
-            except Exception as close_err:
-                logger.error(f"Error closing failed camera group {camera_group.id}: {close_err}")
-            del self.camera_groups[camera_group.id]
-            del self.camera_group_framerate_subscriptions[camera_group.id]
+            await self._discard_group(camera_group)
             raise
 
         logger.info(
@@ -79,8 +74,20 @@ class CameraGroupManager:
             raise NotImplementedError("Cannot update multiple camera groups at once (yet).")
         camera_group_id, configs = next(iter(camera_groups.items()))
         camera_group = self.get_camera_group(camera_group_id)
+        if camera_group.ipc.shutdown_camera_group_flag.value:
+            logger.warning(f"Camera group {camera_group_id} stopped after a camera failure, rebuilding it")
+            await self._discard_group(camera_group)
+            return await self.create_and_start_camera_group(camera_configs)
         await camera_group.update_camera_settings(requested_configs=configs)
         return camera_group
+
+    async def _discard_group(self, camera_group: CameraGroup) -> None:
+        try:
+            await camera_group.close()
+        except Exception as close_err:
+            logger.error(f"Error closing camera group {camera_group.id}: {close_err}")
+        self.camera_groups.pop(camera_group.id, None)
+        self.camera_group_framerate_subscriptions.pop(camera_group.id, None)
 
     def get_camera_group(self, camera_group_id: CameraGroupIdString) -> CameraGroup:
         """Retrieve a camera group by its ID."""

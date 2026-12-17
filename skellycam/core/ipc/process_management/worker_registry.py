@@ -88,6 +88,14 @@ class WorkerRegistry:
                         and not worker.is_alive()
                         and worker.exitcode not in (None, 0)
                         and not worker._intentionally_terminated):
+                    if worker._shutdown_flag is not self._global_kill_flag:
+                        logger.error(
+                            f"Worker {worker.name} (PID: {worker.pid}) died with "
+                            f"exit code {worker.exitcode} — stopping its owner"
+                        )
+                        worker._intentionally_terminated = True
+                        worker._shutdown_flag.value = True
+                        continue
                     logger.error(
                         f"Worker {worker.name} (PID: {worker.pid}) died with "
                         f"exit code {worker.exitcode} — triggering parent shutdown"
@@ -133,13 +141,16 @@ class WorkerRegistry:
         log_queue: multiprocessing.queues.Queue | None = None,
         daemon: bool = True,
         kwargs: dict | None = None,
+        shutdown_flag: Synchronized | None = None,
     ) -> ManagedWorker:
         """Create a ManagedWorker (process or thread based on worker_mode), register it, and return it."""
+        if shutdown_flag is None:
+            shutdown_flag = self._global_kill_flag
         if self._worker_mode == WorkerMode.PROCESS:
             worker: ManagedWorker = ManagedProcess(
                 target=target,
                 name=name,
-                global_kill_flag=self._global_kill_flag,
+                shutdown_flag=shutdown_flag,
                 log_queue=log_queue,
                 daemon=daemon,
                 kwargs=kwargs,
@@ -148,7 +159,7 @@ class WorkerRegistry:
             worker = ManagedThread(
                 target=target,
                 name=name,
-                global_kill_flag=self._global_kill_flag,
+                shutdown_flag=shutdown_flag,
                 log_queue=log_queue,
                 daemon=daemon,
                 kwargs=kwargs,

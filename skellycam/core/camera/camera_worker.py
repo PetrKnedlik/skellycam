@@ -46,6 +46,7 @@ class CameraWorker:
         camera_ids = [config.camera_id for config in configs]
         worker = worker_registry.create_worker(
             target=opencv_camera_worker_method,
+            shutdown_flag=ipc.shutdown_camera_group_flag,
             name=f"Camera{configs[0].camera_index}-{'-'.join(camera_ids)}-Worker",
             log_queue=ipc.pubsub.topics[TopicTypes.LOGS].publication,
             kwargs=dict(
