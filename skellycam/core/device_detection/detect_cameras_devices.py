@@ -11,6 +11,7 @@ from tabulate import tabulate
 
 from skellycam.core.camera.config.camera_config import OV580_VENDOR_ID, OV580_PRODUCT_ID, StereoSide
 from skellycam.core.camera.determine_backend import determine_opencv_camera_backend, OpenCVBackend
+from skellycam.core.device_detection.ov580_firmware import load_ov580_firmware
 from skellycam.core.types.type_overloads import CameraIndexInt, CameraNameString, CameraBackendInt, CameraVendorIdInt, \
     CameraProductIdInt, CameraDevicePathString, CameraBackendNameString, CameraIdString
 
@@ -99,6 +100,7 @@ def detect_available_cameras(backend_id: CameraBackendInt|None=None, filter_virt
     else:
         backend = OpenCVBackend.from_backend_id(backend_id)
 
+    load_ov580_firmware(backend.id)
 
     cameras: list[CameraDeviceInfo] =  []
     for camera_info in enumerate_cameras(apiPreference=backend.id):

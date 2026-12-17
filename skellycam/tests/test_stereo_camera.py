@@ -25,7 +25,7 @@ from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import
 from skellycam.core.camera_group.camera_status import CameraStatus
 from skellycam.core.ipc.pubsub.pubsub_manager import TopicTypes
 from skellycam.core.ipc.pubsub.pubsub_topics import UpdateCamerasSettingsMessage
-from skellycam.core.device_detection import detect_cameras_devices
+from skellycam.core.device_detection import detect_cameras_devices, ov580_firmware
 from skellycam.core.types.frame_dtype_factories import create_frame_dtype
 
 
@@ -56,6 +56,7 @@ def test_detection_splits_ov580_and_keeps_normal_ids(monkeypatch: pytest.MonkeyP
         CameraInfo(0, "Logitech C920", "usb#vid_046d&pid_0825", 0x046D, 0x0825, cv2.CAP_DSHOW),
         CameraInfo(1, "USB Camera-OV580", "usb#vid_05a9&pid_058b", OV580_VENDOR_ID, OV580_PRODUCT_ID, cv2.CAP_DSHOW),
     ]
+    monkeypatch.delenv(ov580_firmware.FIRMWARE_LOADER_ENV, raising=False)
     monkeypatch.setattr(detect_cameras_devices, "enumerate_cameras", lambda apiPreference: infos)
 
     cameras = detect_cameras_devices.detect_available_cameras(backend_id=cv2.CAP_DSHOW)
