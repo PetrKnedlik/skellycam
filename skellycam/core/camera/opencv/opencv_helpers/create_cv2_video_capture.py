@@ -2,7 +2,7 @@ import logging
 
 import cv2
 
-from skellycam.core.camera.config.camera_config import CameraConfig
+from skellycam.core.camera.config.camera_config import OV580_GAIN, CameraConfig
 from skellycam.core.camera.determine_backend import determine_opencv_camera_backend
 from skellycam.core.camera.opencv.opencv_helpers.opencv_apply_config import apply_camera_configuration
 from skellycam.utilities.wait_functions import wait_1s
@@ -60,6 +60,8 @@ def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) 
             capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc))
         if config.framerate > 0:
             capture.set(cv2.CAP_PROP_FPS, config.framerate)
+        if config.stereo_side is not None:
+            capture.set(cv2.CAP_PROP_GAIN, OV580_GAIN)
 
         # Minimize the driver-side frame buffer to reduce stale-frame latency.
         # This makes grab() timestamps a tighter proxy for actual frame capture time.

@@ -12,6 +12,7 @@ from cv2_enumerate_cameras.camera_info import CameraInfo
 from skellycam.core.camera.config.camera_config import (
     CameraConfig,
     OV580_FRAME_SIZE,
+    OV580_GAIN,
     OV580_LENS_SIZE,
     OV580_PRODUCT_ID,
     OV580_VENDOR_ID,
@@ -174,3 +175,42 @@ def test_stereo_settings_update_keeps_both_sides_in_sync(monkeypatch: pytest.Mon
     assert left.config.exposure == right.config.exposure == -6
     assert [c.camera_id for c in published] == ["abcdL"]
     assert not left.status.updating.value and not right.status.updating.value
+
+
+class _FakeOpenCapture:
+    def __init__(self, *args: object) -> None:
+        self.props: dict[int, float] = {}
+        _opened.append(self)
+
+    def isOpened(self) -> bool:
+        return True
+
+    def set(self, prop: int, value: float) -> bool:
+        self.props[prop] = value
+        return True
+
+    def get(self, prop: int) -> float:
+        return self.props.get(prop, 0)
+
+    def read(self, image=None):
+        return True, np.zeros((808, 3448, 3), dtype=np.uint8)
+
+
+_opened: list[_FakeOpenCapture] = []
+
+
+class _Cv2WithFakeCapture:
+    VideoCapture = _FakeOpenCapture
+
+    def __getattr__(self, name: str):
+        return getattr(cv2, name)
+
+
+@pytest.mark.parametrize("camera_id,expected_gain", [("abcdL", OV580_GAIN), ("0001", None)])
+def test_gain_is_raised_only_for_the_stereo_camera(monkeypatch: pytest.MonkeyPatch, camera_id, expected_gain) -> None:
+    from skellycam.core.camera.opencv.opencv_helpers import create_cv2_video_capture as module
+    _opened.clear()
+    monkeypatch.setattr(module, "cv2", _Cv2WithFakeCapture())
+    monkeypatch.setattr(module, "apply_camera_configuration", lambda cv2_vid_capture, prior_config, config: config)
+    inspect.unwrap(module.create_cv2_video_capture)([CameraConfig(camera_id=camera_id, camera_index=1)])
+    assert _opened[0].props.get(cv2.CAP_PROP_GAIN) == expected_gain

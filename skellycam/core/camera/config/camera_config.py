@@ -35,6 +35,7 @@ OV580_FRAME_SIZE: tuple[int, int] = (3448, 808)
 OV580_LENS_SIZE: tuple[int, int] = (1280, 800)
 OV580_LENS_X: dict[str, int] = {"L": 48, "R": 1328}
 OV580_CAPTURE_FOURCC: str = "YUY2"
+OV580_GAIN: int = 7
 StereoSide = Literal["L", "R"]
 # The UI drops fields it doesn't know, so a stereo side must be recoverable from the camera_id alone
 STEREO_CAMERA_ID_PATTERN = re.compile(r"^[0-9a-f]{4}[LR]$")
