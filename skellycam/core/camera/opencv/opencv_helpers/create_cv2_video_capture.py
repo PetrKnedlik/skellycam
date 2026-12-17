@@ -28,7 +28,8 @@ logger = logging.getLogger(__name__)
 _PREFERRED_BUFFER_SIZE = 1
 
 
-def create_cv2_video_capture(config: CameraConfig, retry_count: int = 5) -> tuple[cv2.VideoCapture, CameraConfig]:
+def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) -> tuple[cv2.VideoCapture, list[CameraConfig]]:
+    config = configs[0]
     cap_backend = determine_opencv_camera_backend()
     attempts = -1
     capture: cv2.VideoCapture | None = None
@@ -50,13 +51,13 @@ def create_cv2_video_capture(config: CameraConfig, retry_count: int = 5) -> tupl
         # streaming begins.  Without this, the driver may default to a lower framerate
         # (e.g. 15fps instead of 30fps) or a format the camera cannot deliver, causing
         # select() timeouts or degraded performance.
-        if config.capture_fourcc:
-            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.capture_fourcc))
-        capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.resolution.width)
-        capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.resolution.height)
+        if config.device_fourcc:
+            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc))
+        capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.device_resolution.width)
+        capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.device_resolution.height)
         # DirectShow resets the pixel format on resolution change, so set fourcc again.
-        if config.capture_fourcc:
-            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.capture_fourcc))
+        if config.device_fourcc:
+            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc))
         if config.framerate > 0:
             capture.set(cv2.CAP_PROP_FPS, config.framerate)
 
@@ -84,8 +85,10 @@ def create_cv2_video_capture(config: CameraConfig, retry_count: int = 5) -> tupl
             raise FailedToReadFrameFromCameraException()
     if not isinstance(capture, cv2.VideoCapture) or not capture.isOpened():
         raise FailedToOpenCameraException(f"Failed to open camera {config.camera_index} after {retry_count} attempts.")
-    extracted_config = apply_camera_configuration(cv2_vid_capture=capture,
-                                                  prior_config=None,
-                                                  config=config)
+    # Stereo sides share one capture: later sides only apply what differs from the previous side
+    extracted_configs = [apply_camera_configuration(cv2_vid_capture=capture,
+                                                    prior_config=configs[i - 1] if i else None,
+                                                    config=side_config)
+                         for i, side_config in enumerate(configs)]
     logger.info(f"Created `cv2.VideoCapture` object for Camera: {config.camera_index}")
-    return capture, extracted_config
+    return capture, extracted_configs

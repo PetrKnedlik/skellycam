@@ -9,6 +9,7 @@ from cv2_enumerate_cameras.camera_info import CameraInfo
 from pydantic import BaseModel, computed_field
 from tabulate import tabulate
 
+from skellycam.core.camera.config.camera_config import OV580_VENDOR_ID, OV580_PRODUCT_ID, StereoSide
 from skellycam.core.camera.determine_backend import determine_opencv_camera_backend, OpenCVBackend
 from skellycam.core.types.type_overloads import CameraIndexInt, CameraNameString, CameraBackendInt, CameraVendorIdInt, \
     CameraProductIdInt, CameraDevicePathString, CameraBackendNameString, CameraIdString
@@ -40,6 +41,7 @@ class CameraDeviceInfo(BaseModel):
     path: CameraDevicePathString | None = None
     backend_id: CameraBackendInt | None = None
     backend_name: CameraBackendNameString | None = None
+    stereo_side: StereoSide | None = None
 
     @computed_field
     @property
@@ -49,9 +51,13 @@ class CameraDeviceInfo(BaseModel):
         elif self.vendor_id is not None and self.product_id is not None:
             raw = f"{self.vendor_id:04x}_{self.product_id:04x}_{self.index}"
         else:
-            return format(self.index, '04x')
+            return format(self.index, '04x') + (self.stereo_side or "")
         digest = hashlib.sha256(raw.encode()).digest()
-        return format(int.from_bytes(digest[:2], 'big'), '04x')
+        return format(int.from_bytes(digest[:2], 'big'), '04x') + (self.stereo_side or "")
+
+    @property
+    def is_ov580_stereo(self) -> bool:
+        return self.vendor_id == OV580_VENDOR_ID and self.product_id == OV580_PRODUCT_ID
 
     @classmethod
     def from_camera_info(cls, camera_info: CameraInfo) -> 'CameraDeviceInfo':
@@ -105,6 +111,10 @@ def detect_available_cameras(backend_id: CameraBackendInt|None=None, filter_virt
             # On macOS (AVFoundation), VID/PID are often unavailable even for real USB cameras.
             if camera_info.vid is None or camera_info.pid is None:
                 continue
+        if device.is_ov580_stereo:
+            cameras.extend(device.model_copy(update={"stereo_side": side, "name": f"{device.name} {side}"})
+                           for side in ("L", "R"))
+            continue
         cameras.append(device)
     logger.debug(f"Detected {len(cameras)} cameras:\n {tabulate([camera.model_dump() for camera in cameras], headers='keys')}\n)")
     return cameras

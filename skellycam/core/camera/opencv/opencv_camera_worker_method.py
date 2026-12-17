@@ -5,53 +5,44 @@ from skellycam.core.camera.opencv.opencv_camera_loop import run_opencv_camera_lo
 from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import (
     setup_opencv_camera_loop,
     CameraSetupFailedException,
+    LoopCamera,
 )
 from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
-from skellycam.core.types.type_overloads import CameraIdString, TopicSubscriptionQueue
-from skellycam.core.camera_group.camera_status import CameraStatus
-from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import CameraSharedMemoryRingBuffer
+from skellycam.core.types.type_overloads import TopicSubscriptionQueue
 
 logger = logging.getLogger(__name__)
 
 
 def opencv_camera_worker_method(
-    camera_id: CameraIdString,
-    config: CameraConfig,
+    configs: list[CameraConfig],
     ipc: CameraGroupIPC,
     orchestrator: CameraOrchestrator,
     update_camera_settings_subscription: TopicSubscriptionQueue,
     shm_subscription: TopicSubscriptionQueue,
     recording_info_subscription: TopicSubscriptionQueue,
 ) -> None:
-
-    logger.trace(f"Camera {camera_id} worker started")
-    self_status: CameraStatus = orchestrator.camera_statuses[camera_id]
-    camera_shm: CameraSharedMemoryRingBuffer | None = None
+    camera_ids = [config.camera_id for config in configs]
+    logger.trace(f"Camera {camera_ids} worker started")
+    cameras = [LoopCamera(config=config, status=orchestrator.camera_statuses[config.camera_id])
+               for config in configs]
     cv2_video_capture = None
 
     try:
-        (camera_shm,
-         config,
-         cv2_video_capture,
-         frame_rec_array) = setup_opencv_camera_loop(
-            camera_shm=camera_shm,
-            config=config,
+        cv2_video_capture, stereo_frame = setup_opencv_camera_loop(
+            cameras=cameras,
             ipc=ipc,
             orchestrator=orchestrator,
-            self_status=self_status,
             shm_subscription=shm_subscription,
         )
 
-        logger.debug(f"Camera {config.camera_id} frame grab loop starting...")
+        logger.debug(f"Camera {camera_ids} frame grab loop starting...")
         run_opencv_camera_loop(
-            camera_shm=camera_shm,
-            config=config,
+            cameras=cameras,
             cv2_video_capture=cv2_video_capture,
-            frame_rec_array=frame_rec_array,
+            stereo_frame=stereo_frame,
             ipc=ipc,
             orchestrator=orchestrator,
-            self_status=self_status,
             update_camera_settings_subscription=update_camera_settings_subscription,
             recording_info_subscription=recording_info_subscription,
         )
@@ -62,22 +53,25 @@ def opencv_camera_worker_method(
         # await_extracted_configs() already reports a clean error to the HTTP
         # caller — exit quietly instead of raising, so the parent's child
         # monitor doesn't mistake this for a crash and kill the whole backend.
-        logger.error(f"Camera {camera_id} setup failed: {e}")
+        logger.error(f"Camera {camera_ids} setup failed: {e}")
     except Exception as e:
-        self_status.signal_error()
+        for camera in cameras:
+            camera.status.signal_error()
         logger.exception(
-            f"Exception occurred when running Camera Process for Camera: {camera_id} - {e}"
+            f"Exception occurred when running Camera Process for Camera: {camera_ids} - {e}"
         )
         ipc.kill_everything()
         raise
     finally:
-        logger.debug(f"Releasing camera {camera_id} `cv2.VideoCapture` and shutting down CameraProcess")
-        self_status.signal_closing()
+        logger.debug(f"Releasing camera {camera_ids} `cv2.VideoCapture` and shutting down CameraProcess")
+        for camera in cameras:
+            camera.status.signal_closing()
         ipc.should_continue = False
         if cv2_video_capture:
             cv2_video_capture.release()
-        if camera_shm:
-            logger.trace(f"Closing camera {config.camera_index} shared memory")
-            camera_shm.close()  # close, don't unlink - parent will unlink
-        self_status.closed.value = True
-        logger.debug(f"Camera {config.camera_index} process completed")
+        for camera in cameras:
+            if camera.shm:
+                logger.trace(f"Closing camera {camera.config.camera_id} shared memory")
+                camera.shm.close()  # close, don't unlink - parent will unlink
+            camera.status.closed.value = True
+        logger.debug(f"Camera {camera_ids} process completed")

@@ -7,7 +7,6 @@ from skellycam.core.camera.config.camera_config import CameraConfig
 from skellycam.core.camera.opencv.opencv_camera_worker_method import opencv_camera_worker_method
 from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
-from skellycam.core.camera_group.camera_status import CameraStatus
 from skellycam.core.ipc.pubsub.pubsub_manager import TopicTypes
 from skellycam.core.ipc.process_management.managed_worker import ManagedWorker
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
@@ -27,7 +26,7 @@ class CameraState(BaseModel):
 
 @dataclass
 class CameraWorker:
-    camera_id: CameraIdString
+    camera_ids: list[CameraIdString]
     worker: ManagedWorker
     ipc: CameraGroupIPC
     orchestrator: CameraOrchestrator
@@ -36,23 +35,22 @@ class CameraWorker:
     def create(
         cls,
         *,
-        camera_id: CameraIdString,
         ipc: CameraGroupIPC,
         worker_registry: WorkerRegistry,
-        config: CameraConfig,
+        configs: list[CameraConfig],
         orchestrator: CameraOrchestrator,
         update_camera_settings_subscription: TopicSubscriptionQueue,
         shm_subscription: TopicSubscriptionQueue,
         recording_info_subscription: TopicSubscriptionQueue,
     ) -> "CameraWorker":
+        camera_ids = [config.camera_id for config in configs]
         worker = worker_registry.create_worker(
             target=opencv_camera_worker_method,
-            name=f"Camera{config.camera_index}-{camera_id}-Worker",
+            name=f"Camera{configs[0].camera_index}-{'-'.join(camera_ids)}-Worker",
             log_queue=ipc.pubsub.topics[TopicTypes.LOGS].publication,
             kwargs=dict(
-                camera_id=camera_id,
                 ipc=ipc,
-                config=config,
+                configs=configs,
                 orchestrator=orchestrator,
                 update_camera_settings_subscription=update_camera_settings_subscription,
                 shm_subscription=shm_subscription,
@@ -60,7 +58,7 @@ class CameraWorker:
             ),
         )
         return cls(
-            camera_id=camera_id,
+            camera_ids=camera_ids,
             ipc=ipc,
             orchestrator=orchestrator,
             worker=worker,
@@ -75,10 +73,10 @@ class CameraWorker:
     def join(self, timeout: float | None = None) -> None:
         self.worker.join(timeout=timeout)
 
-    def to_state(self) -> CameraState:
+    def to_state(self, camera_id: CameraIdString) -> CameraState:
         return CameraState(
             pid=self.worker.pid or -1,
             name=self.worker.name,
             alive=self.worker.is_alive(),
-            status=self.orchestrator.camera_statuses[self.camera_id].serialize(),
+            status=self.orchestrator.camera_statuses[camera_id].serialize(),
         )

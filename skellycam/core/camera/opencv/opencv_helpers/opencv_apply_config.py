@@ -60,7 +60,7 @@ def apply_camera_configuration(cv2_vid_capture: cv2.VideoCapture,
     should_apply_exposure = initial_config or prior_config.exposure_mode != config.exposure_mode or prior_config.exposure != config.exposure
     should_apply_resolution = initial_config or prior_config.resolution != config.resolution
     should_apply_framerate = False  # framerate application is disabled
-    should_apply_capture_fourcc = should_apply_resolution or prior_config.capture_fourcc != config.capture_fourcc
+    should_apply_capture_fourcc = should_apply_resolution or prior_config.device_fourcc != config.device_fourcc
 
     try:
         if not cv2_vid_capture.isOpened():
@@ -72,8 +72,8 @@ def apply_camera_configuration(cv2_vid_capture: cv2.VideoCapture,
             _apply_exposure(cv2_vid_capture, config)
 
         if should_apply_resolution:
-            cv2_vid_capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.resolution.width)
-            cv2_vid_capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.resolution.height)
+            cv2_vid_capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.device_resolution.width)
+            cv2_vid_capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.device_resolution.height)
 
         if should_apply_framerate:
             if config.framerate > 0:
@@ -81,7 +81,7 @@ def apply_camera_configuration(cv2_vid_capture: cv2.VideoCapture,
 
         if should_apply_capture_fourcc:
             cv2_vid_capture.set(
-                cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.capture_fourcc)
+                cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc)
             )
 
         extracted_config = extract_config_from_cv2_capture(cv2_capture=cv2_vid_capture,
@@ -89,7 +89,8 @@ def apply_camera_configuration(cv2_vid_capture: cv2.VideoCapture,
                                                            camera_id=config.camera_id,
                                                            camera_name=config.camera_name,
                                                            exposure_mode=config.exposure_mode,
-                                                           rotation=config.rotation)
+                                                           rotation=config.rotation,
+                                                           stereo_side=config.stereo_side)
         if not cv2_vid_capture.isOpened() or extracted_config is None:
             raise FailedToApplyCameraConfigurationError(
                 f"Failed to apply configuration to Camera {config.camera_index} - Camera closed when applying configuration"

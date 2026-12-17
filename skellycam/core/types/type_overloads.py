@@ -1,4 +1,5 @@
 import enum
+import multiprocessing.queues
 import multiprocessing.sharedctypes
 import threading
 

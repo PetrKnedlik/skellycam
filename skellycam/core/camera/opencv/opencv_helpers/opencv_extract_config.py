@@ -3,7 +3,7 @@ from sys import platform
 
 import cv2
 
-from skellycam.core.camera.config.camera_config import CameraConfig
+from skellycam.core.camera.config.camera_config import CameraConfig, OV580_FRAME_SIZE
 from skellycam.core.camera.config.image_resolution import ImageResolution
 from skellycam.core.camera.config.image_rotation_types import RotationTypes
 from skellycam.core.types.type_overloads import CameraIndexInt
@@ -17,7 +17,8 @@ def extract_config_from_cv2_capture(camera_index: CameraIndexInt,
                                     camera_name: str,
                                     cv2_capture: cv2.VideoCapture,
                                     exposure_mode: str = ExposureModes.MANUAL.name,
-                                    rotation: RotationTypes = RotationTypes.NO_ROTATION, ) -> CameraConfig:
+                                    rotation: RotationTypes = RotationTypes.NO_ROTATION,
+                                    stereo_side: str | None = None) -> CameraConfig:
     width = int(cv2_capture.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cv2_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
     exposure = int(cv2_capture.get(cv2.CAP_PROP_EXPOSURE))
@@ -31,6 +32,8 @@ def extract_config_from_cv2_capture(camera_index: CameraIndexInt,
         logger.error(f"Failed to extract configuration from cv2.VideoCapture object - "
                      f"width: {width}, height: {height}, exposure: {exposure}")
         raise ValueError("Invalid camera configuration detected. Please check the camera settings.")
+    if stereo_side is not None and (width, height) != OV580_FRAME_SIZE:
+        raise ValueError(f"Stereo camera {camera_index} delivers {width}x{height}, expected side-by-side {OV580_FRAME_SIZE}")
     try:
         return CameraConfig(
             camera_index=camera_index,
@@ -44,6 +47,7 @@ def extract_config_from_cv2_capture(camera_index: CameraIndexInt,
             exposure=exposure,
             framerate=framerate,
             rotation=rotation,
+            stereo_side=stereo_side,
         )
     except Exception as e:
         logger.error(f"Failed to extract configuration from cv2.VideoCapture object - {type(e).__name__}: {e}")

@@ -276,7 +276,7 @@ class CameraGroup:
             id=self.id,
             configs=self.configs,
             cameras={
-                camera_id: worker.to_state()
+                camera_id: worker.to_state(camera_id)
                 for camera_id, worker in self.cameras.camera_workers.items()
             },
             alive=all(

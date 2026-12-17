@@ -1,5 +1,6 @@
 import enum
-from typing import Tuple, Self, Any
+import re
+from typing import Tuple, Self, Any, Literal
 
 import cv2
 import numpy as np
@@ -27,6 +28,22 @@ DEFAULT_FRAMERATE: float = -1.0  # Use camera default framerate
 DEFAULT_ROTATION: RotationTypes = RotationTypes.NO_ROTATION
 DEFAULT_CAPTURE_FOURCC: str = "MJPG"  # skellycam/system/diagnostics/run_cv2_video_capture_diagnostics.py
 DEFAULT_WRITER_FOURCC: str = "X264"  # Need set up our installer and whanot so we can us `X264` (or H264, if its easier to set up) skellycam/system/diagnostics/run_cv2_video_writer_diagnostics.py
+
+OV580_VENDOR_ID: int = 0x05A9
+OV580_PRODUCT_ID: int = 0x058B
+OV580_FRAME_SIZE: tuple[int, int] = (3448, 808)
+OV580_LENS_SIZE: tuple[int, int] = (1280, 800)
+OV580_LENS_X: dict[str, int] = {"L": 48, "R": 1328}
+OV580_CAPTURE_FOURCC: str = "YUY2"
+StereoSide = Literal["L", "R"]
+# The UI drops fields it doesn't know, so a stereo side must be recoverable from the camera_id alone
+STEREO_CAMERA_ID_PATTERN = re.compile(r"^[0-9a-f]{4}[LR]$")
+
+
+def crop_ov580_lens(frame: np.ndarray, side: str) -> np.ndarray:
+    width, height = OV580_LENS_SIZE
+    x = OV580_LENS_X[side]
+    return frame[:height, x:x + width]
 
 class OrientationTypes(enum.Enum):
     LANDSCAPE = enum.auto()
@@ -122,11 +139,30 @@ class CameraConfig(BaseModel):
         description="The fourcc code to use for the video codec in the `cv2.VideoWriter` object",
     )
 
+    stereo_side: StereoSide | None = Field(
+        default=None,
+        description="Which lens of a side-by-side stereo camera (PS4/PSVR OV580) this config is, None for normal cameras",
+    )
+
     @model_validator(mode="after")
     def validate(self) -> Self:
         if self.camera_name == DEFAULT_CAMERA_NAME:
             self.camera_name = f"Camera-{self.camera_id}"
+        if self.stereo_side is None and STEREO_CAMERA_ID_PATTERN.match(self.camera_id):
+            self.stereo_side = self.camera_id[-1]
+        if self.stereo_side is not None:
+            self.resolution = ImageResolution(width=OV580_LENS_SIZE[0], height=OV580_LENS_SIZE[1])
         return self
+
+    @property
+    def device_resolution(self) -> ImageResolution:
+        if self.stereo_side is not None:
+            return ImageResolution(width=OV580_FRAME_SIZE[0], height=OV580_FRAME_SIZE[1])
+        return self.resolution
+
+    @property
+    def device_fourcc(self) -> str:
+        return OV580_CAPTURE_FOURCC if self.stereo_side is not None else self.capture_fourcc
 
     @property
     def orientation(self) -> OrientationTypes:
@@ -383,8 +419,10 @@ def validate_camera_configs(camera_configs: CameraConfigs) -> None:
         if camera_id != config.camera_id:
             raise ValueError(f"Camera ID mismatch: {camera_id} does not match config's camera_id {config.camera_id}.")
 
-    # Ensure camera indexes are unique
+    # Ensure camera indexes are unique, except for the L/R lenses of one stereo device
     camera_indexes_by_camera = {config.camera_id: config.camera_index for config in camera_configs.values()}
-    camera_indexes = list(camera_indexes_by_camera.values())
-    if len(camera_indexes) != len(set(camera_indexes)):
+    stereo_sides_by_index: dict[CameraIndexInt, list[str]] = {}
+    for config in camera_configs.values():
+        stereo_sides_by_index.setdefault(config.camera_index, []).append(str(config.stereo_side))
+    if any(len(sides) > 1 and sorted(sides) != ["L", "R"] for sides in stereo_sides_by_index.values()):
         raise ValueError(f"Camera indexes must be unique across all camera configurations, received: {camera_indexes_by_camera}")
