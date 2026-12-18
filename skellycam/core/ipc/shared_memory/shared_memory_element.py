@@ -66,9 +66,7 @@ class SharedMemoryElement:
         )
 
     @classmethod
-    def recreate(
-        cls, dto: SharedMemoryElementDTO, read_only: bool
-    ) -> Self:
+    def recreate(cls, dto: SharedMemoryElementDTO, read_only: bool) -> Self:
         shm = shared_memory.SharedMemory(name=dto.shm_name)
         buffer = np.recarray(shape=dto.buffer_shape, dtype=dto.dtype, buf=shm.buf)
 
