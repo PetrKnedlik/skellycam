@@ -3,12 +3,15 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from skellycam.core.ipc.shared_memory.shared_memory_element import SharedMemoryElement, SharedMemoryElementDTO
+from skellycam.core.ipc.shared_memory.shared_memory_element import (
+    SharedMemoryElement,
+    SharedMemoryElementDTO,
+)
 from skellycam.core.ipc.shared_memory.shared_memory_number import SharedMemoryNumber
 
 ONE_KILOBYTE = 1024
-ONE_MEGABYTE = 1024 ** 2
-ONE_GIGABYTE = 1024 ** 3
+ONE_MEGABYTE = 1024**2
+ONE_GIGABYTE = 1024**3
 
 import logging
 
@@ -32,36 +35,51 @@ class SharedMemoryRingBuffer:
     read_only: bool
 
     @classmethod
-    def create(cls,
-               example_data: np.recarray,
-               read_only: bool,
-               memory_allocation: int = ONE_GIGABYTE,
-               ring_buffer_length: int = None,
-               ):
+    def create(
+        cls,
+        example_data: np.recarray,
+        read_only: bool,
+        memory_allocation: int = ONE_GIGABYTE,
+        ring_buffer_length: int = None,
+    ):
         if ring_buffer_length is None:
             ring_buffer_length = memory_allocation // example_data.itemsize
-        ring_shm = SharedMemoryElement.create(dtype=example_data.dtype,
-                                              read_only=read_only,
-                                              buffer_shape=(ring_buffer_length,))
-        return cls(ring_shm=ring_shm,
-                   last_written_index=SharedMemoryNumber.create(initial_value=-1,
-                                                                read_only=read_only),
-                   last_read_index=SharedMemoryNumber.create(initial_value=-1,
-                                                             read_only=read_only),
-                   dtype=example_data.dtype,
-                   read_only=read_only)
+        ring_shm = SharedMemoryElement.create(
+            dtype=example_data.dtype,
+            read_only=read_only,
+            buffer_shape=(ring_buffer_length,),
+        )
+        return cls(
+            ring_shm=ring_shm,
+            last_written_index=SharedMemoryNumber.create(
+                initial_value=-1, read_only=read_only
+            ),
+            last_read_index=SharedMemoryNumber.create(
+                initial_value=-1, read_only=read_only
+            ),
+            dtype=example_data.dtype,
+            read_only=read_only,
+        )
 
     @property
     def original(self) -> bool:
-        return all([self.ring_shm.original,
-                    self.last_written_index.original,
-                    self.last_read_index.original])
+        return all(
+            [
+                self.ring_shm.original,
+                self.last_written_index.original,
+                self.last_read_index.original,
+            ]
+        )
 
     @property
     def valid(self) -> bool:
-        return all([self.ring_shm.valid,
-                    self.last_written_index.valid,
-                    self.last_read_index.valid])
+        return all(
+            [
+                self.ring_shm.valid,
+                self.last_written_index.valid,
+                self.last_read_index.valid,
+            ]
+        )
 
     @valid.setter
     def valid(self, value: bool):
@@ -70,17 +88,21 @@ class SharedMemoryRingBuffer:
         self.last_read_index.valid = value
 
     @classmethod
-    def recreate(cls,
-                 dto: SharedMemoryRingBufferDTO,
-                 read_only: bool):
+    def recreate(cls, dto: SharedMemoryRingBufferDTO, read_only: bool):
 
-        return cls(ring_shm=SharedMemoryElement.recreate(dto=dto.ring_shm_dto, read_only=read_only),
-                   last_written_index=SharedMemoryNumber.recreate(dto=dto.last_written_index_shm_dto,
-                                                                  read_only=read_only),
-                   last_read_index=SharedMemoryNumber.recreate(dto=dto.last_read_index_shm_dto, read_only=read_only),
-                   dtype=dto.dtype,
-                   read_only=read_only,
-                   )
+        return cls(
+            ring_shm=SharedMemoryElement.recreate(
+                dto=dto.ring_shm_dto, read_only=read_only
+            ),
+            last_written_index=SharedMemoryNumber.recreate(
+                dto=dto.last_written_index_shm_dto, read_only=read_only
+            ),
+            last_read_index=SharedMemoryNumber.recreate(
+                dto=dto.last_read_index_shm_dto, read_only=read_only
+            ),
+            dtype=dto.dtype,
+            read_only=read_only,
+        )
 
     def to_dto(self) -> SharedMemoryRingBufferDTO:
         return SharedMemoryRingBufferDTO(
@@ -100,7 +122,10 @@ class SharedMemoryRingBuffer:
 
     @property
     def new_data_available(self) -> bool:
-        return self.first_data_written and self.last_written_index.value > self.last_read_index.value
+        return (
+            self.first_data_written
+            and self.last_written_index.value > self.last_read_index.value
+        )
 
     @property
     def new_data_indicies(self) -> list[int]:
@@ -113,13 +138,18 @@ class SharedMemoryRingBuffer:
         return list(range(read_idx, write_idx))
 
     def _check_for_overwrite(self, next_index: int) -> bool:
-        return next_index % self.ring_buffer_length == self.last_read_index.value % self.ring_buffer_length
+        return (
+            next_index % self.ring_buffer_length
+            == self.last_read_index.value % self.ring_buffer_length
+        )
 
     def put_data(self, data: np.recarray, overwrite_allowed: bool = False):
         if self.read_only:
             raise ValueError("Cannot write to read-only SharedMemoryRingBuffer.")
         if data.dtype != self.dtype:
-            raise ValueError(f"Data type {data.dtype} does not match SharedMemoryRingBuffer data type {self.dtype}.")
+            raise ValueError(
+                f"Data type {data.dtype} does not match SharedMemoryRingBuffer data type {self.dtype}."
+            )
 
         index_to_write = self.last_written_index.value + 1
         if self._check_for_overwrite(index_to_write) and not overwrite_allowed:
@@ -135,13 +165,16 @@ class SharedMemoryRingBuffer:
     def get_next_data(self, rec_array: np.recarray | None) -> np.recarray:
         if self.read_only:
             raise ValueError(
-                "Cannot call `get_next_data` on read-only SharedMemoryRingBuffer. Use `get_latest_data` instead.")
+                "Cannot call `get_next_data` on read-only SharedMemoryRingBuffer. Use `get_latest_data` instead."
+            )
         if not self.first_data_written:
             raise ValueError("Ring buffer is not ready to read yet.")
         if not self.new_data_available:
             raise ValueError("No new data available to read.")
         if not self.valid:
-            raise ValueError("Shared memory instance has been invalidated, cannot read from it!")
+            raise ValueError(
+                "Shared memory instance has been invalidated, cannot read from it!"
+            )
         return self._read_next_data(rec_array)
 
     def _read_next_data(self, rec_array: np.recarray | None) -> np.recarray | None:
@@ -152,7 +185,9 @@ class SharedMemoryRingBuffer:
             raise ValueError("Cannot read past the last written index!")
         if rec_array is None:
             rec_array = np.recarray(1, dtype=self.dtype)
-        np.copyto(rec_array,self.ring_shm.buffer[index_to_read % self.ring_buffer_length])
+        np.copyto(
+            rec_array, self.ring_shm.buffer[index_to_read % self.ring_buffer_length]
+        )
         self.last_read_index.value = index_to_read
 
         return rec_array
@@ -172,9 +207,9 @@ class SharedMemoryRingBuffer:
         np.copyto(rec_array, self.ring_shm.buffer[latest_idx % self.ring_buffer_length])
         return rec_array
 
-    def get_data_by_index(self,
-                          index: int,
-                          rec_array: np.recarray | None = None) -> np.recarray:
+    def get_data_by_index(
+        self, index: int, rec_array: np.recarray | None = None
+    ) -> np.recarray:
         """
         Get data at a specific index in the ring buffer.
         :param index: Apparent index from the caller's perspective (not the physical ring slot).
@@ -187,10 +222,14 @@ class SharedMemoryRingBuffer:
         if not self.first_data_written:
             raise ValueError("Ring buffer is not ready to read yet.")
         if not self.valid:
-            raise ValueError("Shared memory instance has been invalidated, cannot read from it!")
+            raise ValueError(
+                "Shared memory instance has been invalidated, cannot read from it!"
+            )
         current_write_head = self.last_written_index.value
         if index < 0 or index > current_write_head:
-            raise IndexError(f"Index {index} is out of bounds for the ring buffer (write head: {current_write_head}).")
+            raise IndexError(
+                f"Index {index} is out of bounds for the ring buffer (write head: {current_write_head})."
+            )
         if current_write_head - index >= self.ring_buffer_length:
             raise IndexError(
                 f"Index {index} has been overwritten by the ring buffer wrapping. "
@@ -198,7 +237,7 @@ class SharedMemoryRingBuffer:
             )
         if rec_array is None:
             rec_array = np.recarray(1, dtype=self.dtype)
-        np.copyto(rec_array, self.ring_shm.buffer[ index % self.ring_buffer_length ])
+        np.copyto(rec_array, self.ring_shm.buffer[index % self.ring_buffer_length])
         return rec_array
 
     def close(self):
@@ -223,7 +262,7 @@ if __name__ == "__main__":
     print("Testing SharedMemoryRingBuffer...")
 
     # Define a custom dtype for testing
-    test_dtype = np.dtype([('x', np.float64), ('y', np.float64), ('z', np.float64)])
+    test_dtype = np.dtype([("x", np.float64), ("y", np.float64), ("z", np.float64)])
 
     # Create example payload
     _example_data = np.recarray((1,), dtype=test_dtype)
@@ -231,9 +270,7 @@ if __name__ == "__main__":
     print("Creating original SharedMemoryRingBuffer...")
     # Create a small ring buffer for testing with just 5 slots
     original = SharedMemoryRingBuffer.create(
-        example_data=_example_data,
-        read_only=False,
-        ring_buffer_length=5
+        example_data=_example_data, read_only=False, ring_buffer_length=5
     )
 
     print(f"Ring buffer length: {original.ring_buffer_length}")
@@ -273,26 +310,31 @@ if __name__ == "__main__":
     # Read all available data
     while reader.new_data_available:
         data = reader.get_next_data(
-            rec_array=np.recarray(1, dtype=test_dtype)  # Create a new recarray for reading
+            rec_array=np.recarray(
+                1, dtype=test_dtype
+            )  # Create a new recarray for reading
         )
         print(f"Read data: {data}")
 
     # Write more data to test wrapping
     print("\nTesting buffer wrapping...")
     for i in range(6):  # Write more than buffer size to test wrapping
-        test_data = np.rec.array([(i * 10.0, i * 10.0 + 1, i * 10.0 + 2)], dtype=test_dtype)
+        test_data = np.rec.array(
+            [(i * 10.0, i * 10.0 + 1, i * 10.0 + 2)], dtype=test_dtype
+        )
         original.put_data(test_data, overwrite_allowed=True)
         print(f"Wrote data {i}: {test_data}")
 
-
     while reader.new_data_available:
         data = reader.get_next_data(
-            rec_array=None # test non-allocating read
+            rec_array=None  # test non-allocating read
         )
         print(f"Read data: {data}")
 
     for i in range(6):  # Write more than buffer size to test wrapping
-        test_data = np.rec.array([(i * 10.0, i * 10.0 + 1, i * 10.0 + 2)], dtype=test_dtype)
+        test_data = np.rec.array(
+            [(i * 10.0, i * 10.0 + 1, i * 10.0 + 2)], dtype=test_dtype
+        )
         original.put_data(test_data, overwrite_allowed=True)
         print(f"Wrote data {i}: {test_data}")
 

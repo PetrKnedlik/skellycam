@@ -1,4 +1,5 @@
 """Tests for frontend payload serialization, recording info, and descriptive statistics."""
+
 import uuid
 from pathlib import Path
 
@@ -7,7 +8,10 @@ import pytest
 
 from skellycam.core.camera.config.camera_config import CameraConfig
 from skellycam.core.camera.config.image_resolution import ImageResolution
-from skellycam.core.camera.config.image_rotation_types import RotationTypes, rotation_int_to_name
+from skellycam.core.camera.config.image_rotation_types import (
+    RotationTypes,
+    rotation_int_to_name,
+)
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from skellycam.core.types.frontend_payload_bytearray import (
     FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE,
@@ -15,14 +19,21 @@ from skellycam.core.types.frontend_payload_bytearray import (
     MessageType,
     create_frontend_payload,
 )
-from skellycam.core.types.frame_dtype_factories import create_frame_dtype, create_multiframe_dtype
-from skellycam.core.types.numpy_record_dtypes import FRAME_METADATA_DTYPE, FRAME_CAMERA_INFO_DTYPE
+from skellycam.core.types.frame_dtype_factories import (
+    create_frame_dtype,
+    create_multiframe_dtype,
+)
+from skellycam.core.types.numpy_record_dtypes import (
+    FRAME_METADATA_DTYPE,
+    FRAME_CAMERA_INFO_DTYPE,
+)
 from skellycam.utilities.descriptive_statistics import DescriptiveStatistics
 
 
 # ---------------------------------------------------------------------------
 # Frontend Payload Protocol
 # ---------------------------------------------------------------------------
+
 
 class TestFrontendPayloadProtocol:
     @staticmethod
@@ -60,7 +71,9 @@ class TestFrontendPayloadProtocol:
 
         # Parse the header
         header_size = FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE.itemsize
-        header = np.frombuffer(payload_bytes[:header_size], dtype=FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE)
+        header = np.frombuffer(
+            payload_bytes[:header_size], dtype=FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE
+        )
         assert int(header["message_type"][0]) == MessageType.PAYLOAD_HEADER
         assert int(header["frame_number"][0]) == 10
         assert int(header["number_of_cameras"][0]) == 1
@@ -68,7 +81,7 @@ class TestFrontendPayloadProtocol:
         # Parse the footer (last N bytes)
         footer_size = FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE.itemsize
         footer = np.frombuffer(
-            payload_bytes[len(payload_bytes) - footer_size:],
+            payload_bytes[len(payload_bytes) - footer_size :],
             dtype=FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE,
         )
         assert int(footer["message_type"][0]) == MessageType.PAYLOAD_FOOTER
@@ -82,7 +95,9 @@ class TestFrontendPayloadProtocol:
 
         assert frame_number == 99
         header_size = FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE.itemsize
-        header = np.frombuffer(payload_bytes[:header_size], dtype=FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE)
+        header = np.frombuffer(
+            payload_bytes[:header_size], dtype=FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE
+        )
         assert int(header["number_of_cameras"][0]) == 3
 
     def test_payload_contains_jpeg_data(self) -> None:
@@ -102,6 +117,7 @@ class TestFrontendPayloadProtocol:
 # Numpy Dtype Construction
 # ---------------------------------------------------------------------------
 
+
 class TestNumpyDtypes:
     def test_create_frame_dtype(self) -> None:
         config = CameraConfig(
@@ -114,8 +130,16 @@ class TestNumpyDtypes:
 
     def test_create_multiframe_dtype(self) -> None:
         configs = {
-            "cam0": CameraConfig(camera_id="cam0", camera_index=0, resolution=ImageResolution(height=48, width=64)),
-            "cam1": CameraConfig(camera_id="cam1", camera_index=1, resolution=ImageResolution(height=48, width=64)),
+            "cam0": CameraConfig(
+                camera_id="cam0",
+                camera_index=0,
+                resolution=ImageResolution(height=48, width=64),
+            ),
+            "cam1": CameraConfig(
+                camera_id="cam1",
+                camera_index=1,
+                resolution=ImageResolution(height=48, width=64),
+            ),
         }
         dtype = create_multiframe_dtype(configs)
         assert "cam0" in dtype.names
@@ -131,6 +155,7 @@ class TestNumpyDtypes:
 # ---------------------------------------------------------------------------
 # RecordingInfo
 # ---------------------------------------------------------------------------
+
 
 class TestRecordingInfo:
     def test_create_temp(self) -> None:
@@ -171,9 +196,24 @@ class TestRecordingInfo:
 
     def test_equality(self) -> None:
         shared_ts = RecordingInfo.create_temp().recording_start_timestamp
-        a = RecordingInfo(recording_name="a", recording_directory="/tmp/a", recording_uuid="uuid1", recording_start_timestamp=shared_ts)
-        b = RecordingInfo(recording_name="a", recording_directory="/tmp/a", recording_uuid="uuid1", recording_start_timestamp=shared_ts)
-        c = RecordingInfo(recording_name="c", recording_directory="/tmp/c", recording_uuid="uuid2", recording_start_timestamp=shared_ts)
+        a = RecordingInfo(
+            recording_name="a",
+            recording_directory="/tmp/a",
+            recording_uuid="uuid1",
+            recording_start_timestamp=shared_ts,
+        )
+        b = RecordingInfo(
+            recording_name="a",
+            recording_directory="/tmp/a",
+            recording_uuid="uuid1",
+            recording_start_timestamp=shared_ts,
+        )
+        c = RecordingInfo(
+            recording_name="c",
+            recording_directory="/tmp/c",
+            recording_uuid="uuid2",
+            recording_start_timestamp=shared_ts,
+        )
         assert a == b
         assert a != c
 
@@ -188,6 +228,7 @@ class TestRecordingInfo:
 # RotationTypes utilities
 # ---------------------------------------------------------------------------
 
+
 class TestRotationTypes:
     def test_rotation_int_to_name_known(self) -> None:
         assert rotation_int_to_name(-1) == "NO_ROTATION"
@@ -201,10 +242,13 @@ class TestRotationTypes:
 # DescriptiveStatistics
 # ---------------------------------------------------------------------------
 
+
 class TestDescriptiveStatistics:
     def test_basic_statistics(self) -> None:
         data = [1.0, 2.0, 3.0, 4.0, 5.0]
-        stats = DescriptiveStatistics.from_samples(samples=data, name="test", units="ms")
+        stats = DescriptiveStatistics.from_samples(
+            samples=data, name="test", units="ms"
+        )
         assert stats.mean == pytest.approx(3.0)
         assert stats.median == pytest.approx(3.0)
         assert stats.min == pytest.approx(1.0)

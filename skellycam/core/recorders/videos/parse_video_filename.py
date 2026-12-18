@@ -18,10 +18,27 @@ VIDEO_FILENAME_RE = re.compile(
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 
 _CAMERA_NUM_WORDS: dict[str, int] = {
-    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
-    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
-    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+    "zero": 0,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
 }
 
 _WORD_ALTERNATION = "|".join(sorted(_CAMERA_NUM_WORDS.keys(), key=len, reverse=True))
@@ -58,8 +75,6 @@ def try_extract_camera_info(stem: str) -> tuple[str | None, int | None, str]:
     return None, None, "opaque"
 
 
-
-
 @dataclass
 class ParsedVideoFilename:
     recording_name: str
@@ -80,7 +95,9 @@ class ParsedVideoFilename:
         return f"{self.stem}.{self.extension}"
 
     @classmethod
-    def from_camera_config(cls, recording_name: str, config: "CameraConfig", extension: str) -> "ParsedVideoFilename":
+    def from_camera_config(
+        cls, recording_name: str, config: "CameraConfig", extension: str
+    ) -> "ParsedVideoFilename":
         """Build a ParsedVideoFilename from a recording name and camera config (forward direction)."""
         return cls(
             recording_name=recording_name,
@@ -153,7 +170,8 @@ def parse_video_folder(
     """
     if isinstance(source, Path):
         paths: list[Path] = sorted(
-            p for p in source.glob("*")
+            p
+            for p in source.glob("*")
             if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS
         )
     else:
@@ -186,8 +204,7 @@ def parse_video_folder(
         for i, r in enumerate(results):
             r.camera_index = i
         parse_sources = [
-            "alphabetical fallback" if s == "opaque" else s
-            for s in parse_sources
+            "alphabetical fallback" if s == "opaque" else s for s in parse_sources
         ]
 
     table_rows = [

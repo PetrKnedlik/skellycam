@@ -11,8 +11,8 @@ _GARBAGE_PATTERNS: list[str] = [
     r"microsoft sound mapper",
     r"primary sound",
     r"default$",
-    r"^mapear",            # Spanish "mapper"
-    r"^zuordnung",         # German "mapper"
+    r"^mapear",  # Spanish "mapper"
+    r"^zuordnung",  # German "mapper"
     r"^wave/in$",
     r"^rec\. playback",
     r"stereo mix",
@@ -69,4 +69,5 @@ def get_available_microphones() -> dict[int, str]:
 
 if __name__ == "__main__":
     from pprint import pprint
+
     pprint(get_available_microphones())

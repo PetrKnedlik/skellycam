@@ -1,4 +1,5 @@
 """Tests for CameraConfig model logic."""
+
 import numpy as np
 import pytest
 

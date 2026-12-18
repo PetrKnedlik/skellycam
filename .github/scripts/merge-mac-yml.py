@@ -40,8 +40,13 @@ def main() -> None:
     x64 = load_yml(x64_path)
     arm64 = load_yml(arm64_path)
 
-    x64_files = [patch_entry(e, "macos-x64-intel", version) for e in x64.get("files", [])]
-    arm64_files = [patch_entry(e, "macos-arm64-apple-silicon", version) for e in arm64.get("files", [])]
+    x64_files = [
+        patch_entry(e, "macos-x64-intel", version) for e in x64.get("files", [])
+    ]
+    arm64_files = [
+        patch_entry(e, "macos-arm64-apple-silicon", version)
+        for e in arm64.get("files", [])
+    ]
 
     # Root-level path/sha512 → x64 zip (fallback for older electron-updater)
     primary = next((f for f in x64_files if f["url"].endswith(".zip")), x64_files[0])
@@ -55,7 +60,9 @@ def main() -> None:
     }
 
     with open(out_path, "w") as f:
-        yaml.dump(merged, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        yaml.dump(
+            merged, f, default_flow_style=False, allow_unicode=True, sort_keys=False
+        )
 
     print(f"Wrote {out_path}")
     for entry in merged["files"]:

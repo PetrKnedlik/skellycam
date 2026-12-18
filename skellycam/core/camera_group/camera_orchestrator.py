@@ -24,10 +24,14 @@ class CameraOrchestrator:
         return list(self.camera_statuses.keys())
 
     @classmethod
-    def from_statuses(cls, camera_statuses: dict[CameraIdString, CameraStatus]) -> 'CameraOrchestrator':
-        return cls(camera_statuses=camera_statuses,
-                   first_recording_frame_number=multiprocessing.Value("q", -1),
-                   last_recording_frame_number=multiprocessing.Value("q", -1))
+    def from_statuses(
+        cls, camera_statuses: dict[CameraIdString, CameraStatus]
+    ) -> "CameraOrchestrator":
+        return cls(
+            camera_statuses=camera_statuses,
+            first_recording_frame_number=multiprocessing.Value("q", -1),
+            last_recording_frame_number=multiprocessing.Value("q", -1),
+        )
 
     @property
     def all_ready(self) -> bool:
@@ -35,7 +39,12 @@ class CameraOrchestrator:
 
     @property
     def all_cameras_recording(self):
-        return all([status.recording_in_progress.value for status in self.camera_statuses.values()])
+        return all(
+            [
+                status.recording_in_progress.value
+                for status in self.camera_statuses.values()
+            ]
+        )
 
     @property
     def all_cameras_paused(self):
@@ -47,13 +56,16 @@ class CameraOrchestrator:
 
     @property
     def any_cameras_alive(self) -> bool:
-        return any([not status.closed.value for status in self.camera_statuses.values()])
-
+        return any(
+            [not status.closed.value for status in self.camera_statuses.values()]
+        )
 
     @property
     def camera_frame_counts(self) -> dict[CameraIdString, int]:
-        return {camera_id: status.frame_count.value for camera_id, status in self.camera_statuses.items()}
-
+        return {
+            camera_id: status.frame_count.value
+            for camera_id, status in self.camera_statuses.items()
+        }
 
     async def pause(self, await_paused: bool = True) -> None:
         logger.info("Pausing all cameras...")
@@ -77,11 +89,16 @@ class CameraOrchestrator:
                 await await_10ms()
             logger.trace("All cameras unpaused.")
 
-    def should_record_frame_number(self, frame_number: int | np.integer) -> tuple[bool, bool]:
+    def should_record_frame_number(
+        self, frame_number: int | np.integer
+    ) -> tuple[bool, bool]:
 
         should_record_frame = False
         should_finish_recording = False
-        if self.first_recording_frame_number.value != -1 and frame_number >= self.first_recording_frame_number.value:
+        if (
+            self.first_recording_frame_number.value != -1
+            and frame_number >= self.first_recording_frame_number.value
+        ):
             should_record_frame = True
 
         if self.last_recording_frame_number.value != -1:
@@ -95,14 +112,18 @@ class CameraOrchestrator:
 
     def should_grab_by_id(self, camera_id: CameraIdString) -> bool:
         if not camera_id in self.camera_statuses:
-            raise ValueError(f"Camera ID {camera_id} not found in orchestrator: {self.camera_statuses.keys()}")
+            raise ValueError(
+                f"Camera ID {camera_id} not found in orchestrator: {self.camera_statuses.keys()}"
+            )
 
         if not self.all_ready:
             return False
 
         return self._all_camera_counts_greater_than_or_equal_to_camera(camera_id)
 
-    def _all_camera_counts_greater_than_or_equal_to_camera(self, camera_id: CameraIdString) -> bool:
+    def _all_camera_counts_greater_than_or_equal_to_camera(
+        self, camera_id: CameraIdString
+    ) -> bool:
         counts = deepcopy(self.camera_frame_counts)
         if all(counts[camera_id] <= count for count in counts.values()):
             return True

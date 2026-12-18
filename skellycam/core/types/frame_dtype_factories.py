@@ -19,14 +19,20 @@ def create_frame_dtype(config: CameraConfig) -> FRAME_DTYPE:
             (
                 "image",
                 np.uint8,
-                (config.resolution.height, config.resolution.width, config.color_channels),
+                (
+                    config.resolution.height,
+                    config.resolution.width,
+                    config.color_channels,
+                ),
             ),
         ],
         align=True,
     )
 
 
-def create_multiframe_dtype(camera_configs: dict[str, CameraConfig]) -> MULTIFRAME_DTYPE:
+def create_multiframe_dtype(
+    camera_configs: dict[str, CameraConfig],
+) -> MULTIFRAME_DTYPE:
     """
     Create a numpy dtype for multiple frames based on a dictionary of camera configurations.
     Each camera gets its own field in the dtype, keyed by camera ID.

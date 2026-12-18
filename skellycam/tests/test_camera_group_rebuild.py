@@ -13,9 +13,13 @@ from skellycam.core.timestamps.recording_timestamp_stats import RecordingTimesta
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("close_error", [None, RuntimeError("stuck camera process")])
-async def test_stopped_group_is_rebuilt_on_next_connect(close_error: Exception | None) -> None:
-    manager = CameraGroupManager(global_kill_flag=multiprocessing.Value("b", False),
-                                 worker_registry=MagicMock(spec=WorkerRegistry))
+async def test_stopped_group_is_rebuilt_on_next_connect(
+    close_error: Exception | None,
+) -> None:
+    manager = CameraGroupManager(
+        global_kill_flag=multiprocessing.Value("b", False),
+        worker_registry=MagicMock(spec=WorkerRegistry),
+    )
     dead_group = MagicMock(spec=CameraGroup)
     dead_group.id = "dead"
     dead_group.camera_ids = ["0001"]
@@ -38,8 +42,10 @@ async def test_stopped_group_is_rebuilt_on_next_connect(close_error: Exception |
 
 @pytest.mark.asyncio
 async def test_stop_recording_skips_group_not_recording() -> None:
-    manager = CameraGroupManager(global_kill_flag=multiprocessing.Value("b", False),
-                                 worker_registry=MagicMock(spec=WorkerRegistry))
+    manager = CameraGroupManager(
+        global_kill_flag=multiprocessing.Value("b", False),
+        worker_registry=MagicMock(spec=WorkerRegistry),
+    )
     result = (MagicMock(spec=RecordingInfo), MagicMock(spec=RecordingTimestampsStats))
     recording, idle = MagicMock(spec=CameraGroup), MagicMock(spec=CameraGroup)
     recording.cameras = MagicMock()

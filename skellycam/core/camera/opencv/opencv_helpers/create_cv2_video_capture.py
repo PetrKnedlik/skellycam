@@ -4,7 +4,9 @@ import cv2
 
 from skellycam.core.camera.config.camera_config import OV580_GAIN, CameraConfig
 from skellycam.core.camera.determine_backend import determine_opencv_camera_backend
-from skellycam.core.camera.opencv.opencv_helpers.opencv_apply_config import apply_camera_configuration
+from skellycam.core.camera.opencv.opencv_helpers.opencv_apply_config import (
+    apply_camera_configuration,
+)
 from skellycam.utilities.wait_functions import wait_1s
 
 
@@ -28,7 +30,9 @@ logger = logging.getLogger(__name__)
 _PREFERRED_BUFFER_SIZE = 1
 
 
-def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) -> tuple[cv2.VideoCapture, list[CameraConfig]]:
+def create_cv2_video_capture(
+    configs: list[CameraConfig], retry_count: int = 5
+) -> tuple[cv2.VideoCapture, list[CameraConfig]]:
     config = configs[0]
     cap_backend = determine_opencv_camera_backend()
     attempts = -1
@@ -39,7 +43,8 @@ def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) 
         if not capture.isOpened():
             if attempts < retry_count:
                 logger.warning(
-                    f"Failed to open camera {config.camera_index}. Retrying... ({attempts + 1}/{retry_count})")
+                    f"Failed to open camera {config.camera_index}. Retrying... ({attempts + 1}/{retry_count})"
+                )
                 capture.release()
                 wait_1s()
                 capture = None
@@ -52,12 +57,16 @@ def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) 
         # (e.g. 15fps instead of 30fps) or a format the camera cannot deliver, causing
         # select() timeouts or degraded performance.
         if config.device_fourcc:
-            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc))
+            capture.set(
+                cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc)
+            )
         capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.device_resolution.width)
         capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.device_resolution.height)
         # DirectShow resets the pixel format on resolution change, so set fourcc again.
         if config.device_fourcc:
-            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc))
+            capture.set(
+                cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*config.device_fourcc)
+            )
         if config.framerate > 0:
             capture.set(cv2.CAP_PROP_FPS, config.framerate)
 
@@ -70,27 +79,36 @@ def create_cv2_video_capture(configs: list[CameraConfig], retry_count: int = 5) 
             )
         else:
             actual = capture.get(cv2.CAP_PROP_BUFFERSIZE)
-            logger.debug(f"Camera {config.camera_index}: buffer size set to {int(actual)}")
+            logger.debug(
+                f"Camera {config.camera_index}: buffer size set to {int(actual)}"
+            )
 
         success, image = capture.read()
 
         if not success or image is None:
             if attempts < retry_count:
                 logger.warning(
-                    f"Failed to read frame from camera {config.camera_index}. Retrying... ({attempts + 1}/{retry_count})")
+                    f"Failed to read frame from camera {config.camera_index}. Retrying... ({attempts + 1}/{retry_count})"
+                )
                 capture.release()
                 wait_1s()
                 capture = None
                 continue
             raise FailedToReadFrameFromCameraException()
     if not isinstance(capture, cv2.VideoCapture) or not capture.isOpened():
-        raise FailedToOpenCameraException(f"Failed to open camera {config.camera_index} after {retry_count} attempts.")
+        raise FailedToOpenCameraException(
+            f"Failed to open camera {config.camera_index} after {retry_count} attempts."
+        )
     if config.stereo_side is not None:
         capture.set(cv2.CAP_PROP_GAIN, OV580_GAIN)
     # Stereo sides share one capture: later sides only apply what differs from the previous side
-    extracted_configs = [apply_camera_configuration(cv2_vid_capture=capture,
-                                                    prior_config=configs[i - 1] if i else None,
-                                                    config=side_config)
-                         for i, side_config in enumerate(configs)]
+    extracted_configs = [
+        apply_camera_configuration(
+            cv2_vid_capture=capture,
+            prior_config=configs[i - 1] if i else None,
+            config=side_config,
+        )
+        for i, side_config in enumerate(configs)
+    ]
     logger.info(f"Created `cv2.VideoCapture` object for Camera: {config.camera_index}")
     return capture, extracted_configs

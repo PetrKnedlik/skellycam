@@ -1,4 +1,5 @@
 """Tests for framerate tracking, timebase mapping, and timestamp utilities."""
+
 import time
 
 import msgspec
@@ -11,17 +12,25 @@ from skellycam.core.recorders.framerate_tracker import (
 )
 from skellycam.core.timestamps.timebase_mapping import TimebaseMapping
 from skellycam.core.timestamps.full_timestamp import FullTimestamp
-from skellycam.utilities.time_unit_conversion import ns_to_ms, ms_to_ns, ns_to_sec, ms_to_sec
+from skellycam.utilities.time_unit_conversion import (
+    ns_to_ms,
+    ms_to_ns,
+    ns_to_sec,
+    ms_to_sec,
+)
 
 
 # ---------------------------------------------------------------------------
 # CurrentFramerate
 # ---------------------------------------------------------------------------
 
+
 class TestCurrentFramerate:
     def test_from_durations_ms(self) -> None:
         durations = np.array([33.33, 33.33, 33.33])
-        fr = CurrentFramerate.from_durations_ms(durations_ms=durations, framerate_source="test")
+        fr = CurrentFramerate.from_durations_ms(
+            durations_ms=durations, framerate_source="test"
+        )
         assert fr.mean_frames_per_second == pytest.approx(30.0, rel=0.01)
         assert fr.mean_frame_duration_ms == pytest.approx(33.33, rel=0.01)
         assert fr.framerate_source == "test"
@@ -29,7 +38,9 @@ class TestCurrentFramerate:
 
     def test_from_durations_single_frame(self) -> None:
         durations = np.array([16.67])
-        fr = CurrentFramerate.from_durations_ms(durations_ms=durations, framerate_source="single")
+        fr = CurrentFramerate.from_durations_ms(
+            durations_ms=durations, framerate_source="single"
+        )
         assert fr.mean_frames_per_second == pytest.approx(60.0, rel=0.01)
 
     def test_empty_durations_raises(self) -> None:
@@ -48,7 +59,9 @@ class TestCurrentFramerate:
 
     def test_statistics_fields(self) -> None:
         durations = np.array([30.0, 33.0, 36.0, 33.0, 30.0])
-        fr = CurrentFramerate.from_durations_ms(durations_ms=durations, framerate_source="stats")
+        fr = CurrentFramerate.from_durations_ms(
+            durations_ms=durations, framerate_source="stats"
+        )
         assert fr.frame_duration_min == pytest.approx(30.0)
         assert fr.frame_duration_max == pytest.approx(36.0)
         assert fr.frame_duration_stddev > 0
@@ -56,7 +69,9 @@ class TestCurrentFramerate:
 
     def test_to_dict(self) -> None:
         durations = np.array([33.0, 34.0])
-        fr = CurrentFramerate.from_durations_ms(durations_ms=durations, framerate_source="dict")
+        fr = CurrentFramerate.from_durations_ms(
+            durations_ms=durations, framerate_source="dict"
+        )
         d = msgspec.structs.asdict(fr)
         assert isinstance(d, dict)
         assert "mean_frames_per_second" in d
@@ -66,6 +81,7 @@ class TestCurrentFramerate:
 # ---------------------------------------------------------------------------
 # FramerateTracker
 # ---------------------------------------------------------------------------
+
 
 class TestFramerateTracker:
     def test_no_data_initially(self) -> None:
@@ -99,6 +115,7 @@ class TestFramerateTracker:
 # ---------------------------------------------------------------------------
 # TimebaseMapping
 # ---------------------------------------------------------------------------
+
 
 class TestTimebaseMapping:
     def test_default_creation(self) -> None:
@@ -137,15 +154,25 @@ class TestTimebaseMapping:
             TimebaseMapping.from_numpy_record_array(bad_arr)
 
     def test_equality(self) -> None:
-        a = TimebaseMapping(utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600)
-        b = TimebaseMapping(utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600)
-        c = TimebaseMapping(utc_time_ns=999, perf_counter_ns=200, local_time_utc_offset=3600)
+        a = TimebaseMapping(
+            utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600
+        )
+        b = TimebaseMapping(
+            utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600
+        )
+        c = TimebaseMapping(
+            utc_time_ns=999, perf_counter_ns=200, local_time_utc_offset=3600
+        )
         assert a == b
         assert a != c
 
     def test_hash(self) -> None:
-        a = TimebaseMapping(utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600)
-        b = TimebaseMapping(utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600)
+        a = TimebaseMapping(
+            utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600
+        )
+        b = TimebaseMapping(
+            utc_time_ns=100, perf_counter_ns=200, local_time_utc_offset=3600
+        )
         assert hash(a) == hash(b)
 
 
@@ -153,14 +180,20 @@ class TestTimebaseMapping:
 # FullTimestamp
 # ---------------------------------------------------------------------------
 
+
 class TestFullTimestamp:
     def test_now_creates_valid_timestamp(self) -> None:
         ts = FullTimestamp.now()
         assert ts.unix_timestamp_utc > 0
         assert len(ts.human_friendly_utc) > 0
         assert ts.day_of_week in [
-            "Monday", "Tuesday", "Wednesday", "Thursday",
-            "Friday", "Saturday", "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
         ]
         assert 1 <= ts.calendar_week <= 53
         assert 1 <= ts.day_of_year <= 366
@@ -170,10 +203,18 @@ class TestFullTimestamp:
         s = str(ts)
         assert len(s) > 0
         # Should contain day of week
-        assert any(day in s for day in [
-            "Monday", "Tuesday", "Wednesday", "Thursday",
-            "Friday", "Saturday", "Sunday",
-        ])
+        assert any(
+            day in s
+            for day in [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+                "Sunday",
+            ]
+        )
 
     def test_from_timebase_mapping(self) -> None:
         mapping = TimebaseMapping()
@@ -185,6 +226,7 @@ class TestFullTimestamp:
 # ---------------------------------------------------------------------------
 # Time Unit Conversions
 # ---------------------------------------------------------------------------
+
 
 class TestTimeUnitConversion:
     def test_ns_to_ms(self) -> None:

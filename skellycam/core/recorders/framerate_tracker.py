@@ -22,13 +22,19 @@ class CurrentFramerate(msgspec.Struct):
     framerate_source: str = ""
 
     @classmethod
-    def from_durations_ms(cls, durations_ms: np.ndarray, framerate_source: str) -> "CurrentFramerate":
+    def from_durations_ms(
+        cls, durations_ms: np.ndarray, framerate_source: str
+    ) -> "CurrentFramerate":
         """Compute framerate statistics from an array of frame durations in milliseconds."""
         if len(durations_ms) < 1:
-            raise ValueError(f"Need at least 1 duration to compute framerate, got {len(durations_ms)}")
+            raise ValueError(
+                f"Need at least 1 duration to compute framerate, got {len(durations_ms)}"
+            )
         mean_dur = float(np.nanmean(durations_ms))
         if mean_dur <= 0:
-            raise ValueError(f"Mean frame duration is non-positive ({mean_dur}), cannot compute framerate")
+            raise ValueError(
+                f"Mean frame duration is non-positive ({mean_dur}), cannot compute framerate"
+            )
         std_dur = float(np.nanstd(durations_ms))
         return cls(
             mean_frame_duration_ms=mean_dur,
@@ -57,7 +63,11 @@ class FramerateTracker:
     _last_timestamp_ns: float | None
 
     @classmethod
-    def create(cls, framerate_source: str, recency_window_size: int = MAX_FRAMERATE_TRACKER_WINDOW) -> "FramerateTracker":
+    def create(
+        cls,
+        framerate_source: str,
+        recency_window_size: int = MAX_FRAMERATE_TRACKER_WINDOW,
+    ) -> "FramerateTracker":
         return cls(
             frame_durations_ns=deque(maxlen=recency_window_size),
             framerate_source=framerate_source,
@@ -80,7 +90,9 @@ class FramerateTracker:
     @property
     def current_framerate(self) -> CurrentFramerate:
         if not self.has_data:
-            raise ValueError(f"No frame durations recorded yet for '{self.framerate_source}'")
+            raise ValueError(
+                f"No frame durations recorded yet for '{self.framerate_source}'"
+            )
         durations_ms = np.array(self.frame_durations_ns) / 1e6
         return CurrentFramerate.from_durations_ms(
             durations_ms=durations_ms,

@@ -32,17 +32,25 @@ class SharedMemoryElement:
     original: bool = False
 
     @classmethod
-    def create(cls, dtype: np.dtype, read_only: bool, buffer_shape: tuple[int, ...] = (1,)):
+    def create(
+        cls, dtype: np.dtype, read_only: bool, buffer_shape: tuple[int, ...] = (1,)
+    ):
         buffer_size = int(np.dtype(dtype).itemsize * np.prod(buffer_shape))
         shm = shared_memory.SharedMemory(size=buffer_size, create=True)
         buffer = np.recarray(shape=buffer_shape, dtype=dtype, buf=shm.buf)
 
-        valid_flag_shm = shared_memory.SharedMemory(size=np.dtype(np.bool_).itemsize, create=True)
+        valid_flag_shm = shared_memory.SharedMemory(
+            size=np.dtype(np.bool_).itemsize, create=True
+        )
         valid_flag_buffer = np.ndarray((1,), dtype=np.bool_, buffer=valid_flag_shm.buf)
         valid_flag_buffer[0] = True
 
-        first_data_written_shm = shared_memory.SharedMemory(size=np.dtype(np.bool_).itemsize, create=True)
-        first_data_written_buffer = np.ndarray((1,), dtype=np.bool_, buffer=first_data_written_shm.buf)
+        first_data_written_shm = shared_memory.SharedMemory(
+            size=np.dtype(np.bool_).itemsize, create=True
+        )
+        first_data_written_buffer = np.ndarray(
+            (1,), dtype=np.bool_, buffer=first_data_written_shm.buf
+        )
         first_data_written_buffer[0] = False
         return cls(
             buffer=buffer,
@@ -54,19 +62,25 @@ class SharedMemoryElement:
             first_data_written_shm=first_data_written_shm,
             first_data_written_buffer=first_data_written_buffer,
             original=True,
-            read_only=read_only
+            read_only=read_only,
         )
 
     @classmethod
-    def recreate(cls, dto: SharedMemoryElementDTO, read_only: bool) -> "SharedMemoryElement":
+    def recreate(
+        cls, dto: SharedMemoryElementDTO, read_only: bool
+    ) -> "SharedMemoryElement":
         shm = shared_memory.SharedMemory(name=dto.shm_name)
         buffer = np.recarray(shape=dto.buffer_shape, dtype=dto.dtype, buf=shm.buf)
 
         valid_flag_shm = shared_memory.SharedMemory(name=dto.shm_valid_name)
         valid_flag_buffer = np.ndarray((1,), dtype=np.bool_, buffer=valid_flag_shm.buf)
 
-        first_data_written_shm = shared_memory.SharedMemory(name=dto.first_written_shm_name)
-        first_data_written_buffer = np.ndarray((1,), dtype=np.bool_, buffer=first_data_written_shm.buf)
+        first_data_written_shm = shared_memory.SharedMemory(
+            name=dto.first_written_shm_name
+        )
+        first_data_written_buffer = np.ndarray(
+            (1,), dtype=np.bool_, buffer=first_data_written_shm.buf
+        )
 
         return cls(
             buffer=buffer,
@@ -78,7 +92,7 @@ class SharedMemoryElement:
             first_data_written_shm=first_data_written_shm,
             first_data_written_buffer=first_data_written_buffer,
             original=False,
-            read_only=read_only
+            read_only=read_only,
         )
 
     @property
@@ -103,7 +117,7 @@ class SharedMemoryElement:
             dtype=self.dtype,
             buffer_shape=self.buffer_shape,
             shm_valid_name=self.valid_flag_shm.name,
-            first_written_shm_name=self.first_data_written_shm.name
+            first_written_shm_name=self.first_data_written_shm.name,
         )
 
     @property
@@ -116,7 +130,9 @@ class SharedMemoryElement:
 
     def put_data(self, data: np.recarray):
         if data.dtype != self.dtype:
-            raise ValueError(f"Array dtype {data.dtype} does not match SharedMemoryElement dtype {self.dtype}")
+            raise ValueError(
+                f"Array dtype {data.dtype} does not match SharedMemoryElement dtype {self.dtype}"
+            )
 
         # Handle scalar records
         if data.shape == () and self.buffer.shape == (1,):
@@ -128,19 +144,26 @@ class SharedMemoryElement:
         # Handle array records
         if data.shape != self.buffer.shape:
             raise ValueError(
-                f"Array shape {data.shape} does not match SharedMemoryElement shape {self.buffer.shape}")
+                f"Array shape {data.shape} does not match SharedMemoryElement shape {self.buffer.shape}"
+            )
 
         np.copyto(dst=self.buffer, src=data)
         self.first_data_written = True
 
-    def retrieve_data(self, rec_array: np.recarray | None = None) -> np.recarray | np.record | None:
+    def retrieve_data(
+        self, rec_array: np.recarray | None = None
+    ) -> np.recarray | np.record | None:
         if not self.valid:
-            raise ValueError("Cannot retrieve data from an invalid SharedMemoryElement.")
+            raise ValueError(
+                "Cannot retrieve data from an invalid SharedMemoryElement."
+            )
         if not self.first_data_written:
             return None
         data = np.rec.array(self.buffer, dtype=self.dtype)
         if data.dtype != self.dtype:
-            raise ValueError(f"Array dtype {data.dtype} does not match SharedMemoryElement dtype {self.dtype}")
+            raise ValueError(
+                f"Array dtype {data.dtype} does not match SharedMemoryElement dtype {self.dtype}"
+            )
 
         if rec_array is not None:
             if data.shape == (1,):
@@ -160,7 +183,8 @@ class SharedMemoryElement:
     def unlink(self):
         if not self.original:
             raise ValueError(
-                "Cannot unlink a non-original SharedMemoryElement, close children and unlink the original.")
+                "Cannot unlink a non-original SharedMemoryElement, close children and unlink the original."
+            )
         self.valid = False
         self.shm.unlink()
         self.valid_flag_shm.unlink()
@@ -173,7 +197,7 @@ class SharedMemoryElement:
 
 if __name__ == "__main__":
     # Define a custom dtype for testing
-    test_dtype = np.dtype([('x', np.float64), ('y', np.float64), ('z', np.float64)])
+    test_dtype = np.dtype([("x", np.float64), ("y", np.float64), ("z", np.float64)])
 
     print("Creating original SharedMemoryElement...")
     original = SharedMemoryElement.create(dtype=test_dtype, read_only=False)

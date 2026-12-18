@@ -25,8 +25,14 @@ def load_ov580_firmware(backend_id: CameraBackendInt) -> None:
         return
     with _lock:
         try:
-            result = subprocess.run([loader], cwd=Path(loader).parent, capture_output=True, text=True,
-                                    stdin=subprocess.DEVNULL, timeout=LOADER_TIMEOUT_S)
+            result = subprocess.run(
+                [loader],
+                cwd=Path(loader).parent,
+                capture_output=True,
+                text=True,
+                stdin=subprocess.DEVNULL,
+                timeout=LOADER_TIMEOUT_S,
+            )
         except (OSError, subprocess.TimeoutExpired) as e:
             logger.warning(f"PS4 camera firmware loader {loader} failed: {e}")
             return
@@ -35,8 +41,12 @@ def load_ov580_firmware(backend_id: CameraBackendInt) -> None:
             return
         deadline = time.perf_counter() + CAMERA_APPEAR_TIMEOUT_S
         while time.perf_counter() < deadline:
-            if any(camera.vid == OV580_VENDOR_ID and camera.pid == OV580_PRODUCT_ID
-                   for camera in enumerate_cameras(apiPreference=backend_id)):
+            if any(
+                camera.vid == OV580_VENDOR_ID and camera.pid == OV580_PRODUCT_ID
+                for camera in enumerate_cameras(apiPreference=backend_id)
+            ):
                 return
             time.sleep(0.5)
-        logger.warning(f"PS4 camera got its firmware but did not show up as a camera within {CAMERA_APPEAR_TIMEOUT_S} s")
+        logger.warning(
+            f"PS4 camera got its firmware but did not show up as a camera within {CAMERA_APPEAR_TIMEOUT_S} s"
+        )

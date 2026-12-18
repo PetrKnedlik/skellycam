@@ -3,12 +3,15 @@
 Covers the core shared memory IPC mechanism: creation, DTO round-trips,
 read/write semantics, overwrite protection, and multi-reader scenarios.
 """
+
 import numpy as np
 import pytest
 
 from skellycam.core.ipc.shared_memory.shared_memory_element import SharedMemoryElement
 from skellycam.core.ipc.shared_memory.shared_memory_number import SharedMemoryNumber
-from skellycam.core.ipc.shared_memory.ring_buffer_shared_memory import SharedMemoryRingBuffer
+from skellycam.core.ipc.shared_memory.ring_buffer_shared_memory import (
+    SharedMemoryRingBuffer,
+)
 
 
 TEST_DTYPE = np.dtype([("x", np.float64), ("y", np.float64), ("z", np.float64)])
@@ -22,6 +25,7 @@ def _make_record(x: float, y: float, z: float) -> np.recarray:
 # ---------------------------------------------------------------------------
 # SharedMemoryElement
 # ---------------------------------------------------------------------------
+
 
 class TestSharedMemoryElement:
     def test_create_and_retrieve_data(self) -> None:
@@ -102,6 +106,7 @@ class TestSharedMemoryElement:
 # SharedMemoryNumber
 # ---------------------------------------------------------------------------
 
+
 class TestSharedMemoryNumber:
     def test_create_and_read_value(self) -> None:
         num = SharedMemoryNumber.create(initial_value=42, read_only=False)
@@ -136,6 +141,7 @@ class TestSharedMemoryNumber:
 # ---------------------------------------------------------------------------
 # SharedMemoryRingBuffer
 # ---------------------------------------------------------------------------
+
 
 class TestSharedMemoryRingBuffer:
     @pytest.fixture()
@@ -199,12 +205,16 @@ class TestSharedMemoryRingBuffer:
         result = ring.get_data_by_index(index=1)
         assert float(result.x[0]) == pytest.approx(10.0)
 
-    def test_get_data_by_index_out_of_bounds_raises(self, ring: SharedMemoryRingBuffer) -> None:
+    def test_get_data_by_index_out_of_bounds_raises(
+        self, ring: SharedMemoryRingBuffer
+    ) -> None:
         ring.put_data(_make_record(1.0, 2.0, 3.0))
         with pytest.raises(IndexError):
             ring.get_data_by_index(index=5)
 
-    def test_get_next_data_before_write_raises(self, ring: SharedMemoryRingBuffer) -> None:
+    def test_get_next_data_before_write_raises(
+        self, ring: SharedMemoryRingBuffer
+    ) -> None:
         with pytest.raises(ValueError, match="not ready"):
             ring.get_next_data(rec_array=None)
 
@@ -238,7 +248,9 @@ class TestSharedMemoryRingBuffer:
         finally:
             buf.close_and_unlink()
 
-    def test_invalidated_buffer_raises_on_read(self, ring: SharedMemoryRingBuffer) -> None:
+    def test_invalidated_buffer_raises_on_read(
+        self, ring: SharedMemoryRingBuffer
+    ) -> None:
         ring.put_data(_make_record(1.0, 2.0, 3.0))
         ring.valid = False
         with pytest.raises(ValueError, match="invalid"):

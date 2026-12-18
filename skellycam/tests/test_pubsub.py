@@ -1,4 +1,5 @@
 """Tests for the PubSub IPC system — topic management, publish/subscribe, type safety."""
+
 import queue
 import time
 
@@ -33,6 +34,7 @@ GET_TIMEOUT: float = 2.0
 # PubSubTopicManager
 # ---------------------------------------------------------------------------
 
+
 class TestPubSubTopicManager:
     def test_has_all_topic_types(self) -> None:
         manager = PubSubTopicManager()
@@ -61,6 +63,7 @@ class TestPubSubTopicManager:
 # ---------------------------------------------------------------------------
 # Publish / Subscribe Integration
 # ---------------------------------------------------------------------------
+
 
 class TestPubSubPublishSubscribe:
     def test_publish_delivers_to_subscriber(self) -> None:
@@ -114,7 +117,9 @@ class TestPubSubPublishSubscribe:
         # queue because the feeder thread hasn't flushed msg1 yet.
         manager.topics[TopicTypes.RECORDING_INFO].publish(msg1)
         landed = sub.get(timeout=GET_TIMEOUT)
-        assert landed.recording_info.recording_uuid == msg1.recording_info.recording_uuid
+        assert (
+            landed.recording_info.recording_uuid == msg1.recording_info.recording_uuid
+        )
         # Put it back so the overwrite drain can find and remove it
         sub.put(landed)
 
@@ -122,7 +127,9 @@ class TestPubSubPublishSubscribe:
         manager.topics[TopicTypes.RECORDING_INFO].publish(msg2, overwrite=True)
 
         received = sub.get(timeout=GET_TIMEOUT)
-        assert received.recording_info.recording_uuid == msg2.recording_info.recording_uuid
+        assert (
+            received.recording_info.recording_uuid == msg2.recording_info.recording_uuid
+        )
 
         # Confirm queue is now empty
         with pytest.raises(queue.Empty):
@@ -132,6 +139,7 @@ class TestPubSubPublishSubscribe:
 # ---------------------------------------------------------------------------
 # FramerateMessage
 # ---------------------------------------------------------------------------
+
 
 class TestFramerateMessage:
     def test_framerate_message_roundtrip(self) -> None:
@@ -148,6 +156,7 @@ class TestFramerateMessage:
 # ---------------------------------------------------------------------------
 # RecordingInfoMessage
 # ---------------------------------------------------------------------------
+
 
 class TestRecordingInfoMessage:
     def test_recording_info_message(self) -> None:

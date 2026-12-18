@@ -1,6 +1,7 @@
 """
 Consolidated FastAPI app factory with proper lifecycle management.
 """
+
 import logging
 import multiprocessing
 from multiprocessing.sharedctypes import Synchronized
@@ -23,7 +24,10 @@ from skellycam.system.default_paths import (
     SKELLYCAM_FAVICON_ICO_PATH,
     get_default_skellycam_base_folder_path,
 )
-from skellycam.system.telemetry.telemetry import initialize_telemetry, shutdown_telemetry
+from skellycam.system.telemetry.telemetry import (
+    initialize_telemetry,
+    shutdown_telemetry,
+)
 from skellycam.utilities.ensure_compiled import ensure_bytecode_compiled
 from starlette.responses import FileResponse
 
@@ -69,9 +73,9 @@ async def app_lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 def create_fastapi_app(
-        *,
-        global_kill_flag: Synchronized,
-        worker_registry: WorkerRegistry,
+    *,
+    global_kill_flag: Synchronized,
+    worker_registry: WorkerRegistry,
 ) -> FastAPI:
     """
     Create and configure the FastAPI application.
@@ -122,9 +126,7 @@ def _customize_openapi(app: FastAPI) -> None:
         schema = get_openapi(
             title="SkellyCam API 💀📸✨",
             version=skellycam.__version__,
-            description=(
-                f"FastAPI Backend for SkellyCam: {skellycam.__description__}"
-            ),
+            description=(f"FastAPI Backend for SkellyCam: {skellycam.__description__}"),
             routes=app.routes,
         )
 

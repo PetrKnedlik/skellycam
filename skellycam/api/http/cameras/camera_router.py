@@ -5,13 +5,31 @@ from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 import numpy as np
 
-from skellycam.core.camera.config.camera_config import CameraConfig, DEFAULT_CAMERA_ID, CameraConfigs
-from skellycam.core.camera_group.camera_group_manager import get_or_create_camera_group_manager
-from skellycam.core.device_detection.detect_cameras_devices import CameraDeviceInfo, detect_available_cameras
-from skellycam.core.device_detection.detect_microphone_devices import get_available_microphones
+from skellycam.core.camera.config.camera_config import (
+    CameraConfig,
+    DEFAULT_CAMERA_ID,
+    CameraConfigs,
+)
+from skellycam.core.camera_group.camera_group_manager import (
+    get_or_create_camera_group_manager,
+)
+from skellycam.core.device_detection.detect_cameras_devices import (
+    CameraDeviceInfo,
+    detect_available_cameras,
+)
+from skellycam.core.device_detection.detect_microphone_devices import (
+    get_available_microphones,
+)
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
-from skellycam.core.types.type_overloads import CameraIdString, CameraGroupIdString, CameraBackendInt
-from skellycam.system.default_paths import default_recording_name, get_default_recording_folder_path
+from skellycam.core.types.type_overloads import (
+    CameraIdString,
+    CameraGroupIdString,
+    CameraBackendInt,
+)
+from skellycam.system.default_paths import (
+    default_recording_name,
+    get_default_recording_folder_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,22 +54,24 @@ class CameraUpdateRequest(BaseModel):
 
 class StartRecordingRequest(BaseModel):
     recording_name: str = Field(
-        default_factory=default_recording_name,
-        description="Name of the recording"
+        default_factory=default_recording_name, description="Name of the recording"
     )
     recording_directory: str = Field(
         default_factory=get_default_recording_folder_path,
-        description="Path to save the recording"
+        description="Path to save the recording",
     )
     mic_device_index: int = Field(
-        default=-1,
-        description="Index of the microphone device"
+        default=-1, description="Index of the microphone device"
     )
 
     @field_validator("recording_name")
     @classmethod
     def _single_folder_name(cls, name: str) -> str:
-        if not name.strip(". ") or name != name.rstrip(". ") or any(c in name for c in "/\\"):
+        if (
+            not name.strip(". ")
+            or name != name.rstrip(". ")
+            or any(c in name for c in "/\\")
+        ):
             raise ValueError(f"Invalid recording name {name!r}")
         return name
 
@@ -95,12 +115,14 @@ class StopRecordingResponse(BaseModel):
 
 @camera_router.post("/detect", summary="Detect available camera devices")
 def cameras_detect_endpoint(
-        request: Request,
-        filter_virtual: bool = True,
-        backend_id: CameraBackendInt | None = None
+    request: Request,
+    filter_virtual: bool = True,
+    backend_id: CameraBackendInt | None = None,
 ) -> DetectedCamerasResponse:
     try:
-        cameras = detect_available_cameras(backend_id=backend_id, filter_virtual=filter_virtual)
+        cameras = detect_available_cameras(
+            backend_id=backend_id, filter_virtual=filter_virtual
+        )
         return DetectedCamerasResponse(cameras=cameras)
     except Exception as e:
         logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)
@@ -119,20 +141,22 @@ def microphone_detect_endpoint(request: Request) -> DetectedMicrophonesResponse:
 
 @camera_router.post("/group/apply", summary="Create/update camera group")
 async def camera_group_apply_post_endpoint(
-        request: Request,
-        request_body: CameraGroupCreateRequest = Body(..., examples=[CameraGroupCreateRequest.example()])
+    request: Request,
+    request_body: CameraGroupCreateRequest = Body(
+        ..., examples=[CameraGroupCreateRequest.example()]
+    ),
 ) -> CreateCameraGroupResponse:
     try:
         raw_body = await request.body()
         logger.info(f"Request to {request.url}: {raw_body.decode('utf-8')}")
 
         configs = request_body.camera_configs
-        camera_group = await get_or_create_camera_group_manager(app=request.app).create_or_update_camera_group(
-            camera_configs=configs)
+        camera_group = await get_or_create_camera_group_manager(
+            app=request.app
+        ).create_or_update_camera_group(camera_configs=configs)
 
         return CreateCameraGroupResponse(
-            group_id=camera_group.id,
-            camera_configs=camera_group.configs
+            group_id=camera_group.id, camera_configs=camera_group.configs
         )
     except Exception as e:
         logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)
@@ -141,8 +165,8 @@ async def camera_group_apply_post_endpoint(
 
 @camera_router.post("/group/all/record/start", summary="Start recording")
 async def start_recording(
-        request: Request,
-        request_body: StartRecordingRequest = Body(..., examples=[StartRecordingRequest()])
+    request: Request,
+    request_body: StartRecordingRequest = Body(..., examples=[StartRecordingRequest()]),
 ) -> bool:
     try:
         if request_body.recording_directory.startswith("~"):
@@ -151,8 +175,9 @@ async def start_recording(
             )
 
         Path(request_body.recording_directory).mkdir(parents=True, exist_ok=True)
-        await get_or_create_camera_group_manager(app=request.app).start_recording_all_groups(
-            RecordingInfo(**request_body.model_dump()))
+        await get_or_create_camera_group_manager(
+            app=request.app
+        ).start_recording_all_groups(RecordingInfo(**request_body.model_dump()))
 
         return True
     except Exception as e:
@@ -163,7 +188,9 @@ async def start_recording(
 @camera_router.get("/group/all/record/stop", summary="Stop recording")
 async def stop_recording(request: Request) -> list[StopRecordingResponse]:
     try:
-        results = await get_or_create_camera_group_manager(app=request.app).stop_recording_all_groups()
+        results = await get_or_create_camera_group_manager(
+            app=request.app
+        ).stop_recording_all_groups()
 
         def _stats_summary(stats_recarray: np.recarray) -> StatsSummary:
             return StatsSummary(
@@ -176,18 +203,28 @@ async def stop_recording(request: Request) -> list[StopRecordingResponse]:
 
         responses = []
         for recording_info, timestamp_stats in results:
-            responses.append(StopRecordingResponse(
-                recording_name=recording_info.recording_name,
-                recording_path=recording_info.full_recording_path,
-                number_of_cameras=timestamp_stats.number_of_cameras,
-                number_of_frames=timestamp_stats.number_of_frames,
-                total_duration_sec=round(timestamp_stats.total_duration_sec, 3),
-                mean_framerate=round(float(timestamp_stats.framerate_stats.mean_value), 2),
-                mean_inter_camera_sync_ms=round(float(timestamp_stats.inter_camera_grab_range_ms.mean_value), 2),
-                framerate_stats=_stats_summary(timestamp_stats.framerate_stats),
-                frame_duration_stats=_stats_summary(timestamp_stats.frame_duration_stats),
-                inter_camera_grab_range_ms_stats=_stats_summary(timestamp_stats.inter_camera_grab_range_ms),
-            ))
+            responses.append(
+                StopRecordingResponse(
+                    recording_name=recording_info.recording_name,
+                    recording_path=recording_info.full_recording_path,
+                    number_of_cameras=timestamp_stats.number_of_cameras,
+                    number_of_frames=timestamp_stats.number_of_frames,
+                    total_duration_sec=round(timestamp_stats.total_duration_sec, 3),
+                    mean_framerate=round(
+                        float(timestamp_stats.framerate_stats.mean_value), 2
+                    ),
+                    mean_inter_camera_sync_ms=round(
+                        float(timestamp_stats.inter_camera_grab_range_ms.mean_value), 2
+                    ),
+                    framerate_stats=_stats_summary(timestamp_stats.framerate_stats),
+                    frame_duration_stats=_stats_summary(
+                        timestamp_stats.frame_duration_stats
+                    ),
+                    inter_camera_grab_range_ms_stats=_stats_summary(
+                        timestamp_stats.inter_camera_grab_range_ms
+                    ),
+                )
+            )
 
         return responses
     except Exception as e:
@@ -195,11 +232,19 @@ async def stop_recording(request: Request) -> list[StopRecordingResponse]:
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@camera_router.get("/group/all/record/cancel", summary="Stop recording and delete its files")
+@camera_router.get(
+    "/group/all/record/cancel", summary="Stop recording and delete its files"
+)
 async def cancel_recording(request: Request) -> list[str]:
     try:
-        results = await get_or_create_camera_group_manager(app=request.app).stop_recording_all_groups()
-        deleted = [path for recording_info, _ in results if (path := recording_info.delete_recording_folder())]
+        results = await get_or_create_camera_group_manager(
+            app=request.app
+        ).stop_recording_all_groups()
+        deleted = [
+            path
+            for recording_info, _ in results
+            if (path := recording_info.delete_recording_folder())
+        ]
         logger.info(f"Recording cancelled, deleted {deleted}")
         return deleted
     except Exception as e:
@@ -210,7 +255,9 @@ async def cancel_recording(request: Request) -> list[str]:
 @camera_router.delete("/group/close/all", summary="Close all camera groups")
 async def close_all_camera_groups(request: Request) -> bool:
     try:
-        await get_or_create_camera_group_manager(app=request.app).close_all_camera_groups()
+        await get_or_create_camera_group_manager(
+            app=request.app
+        ).close_all_camera_groups()
         return True
     except Exception as e:
         logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)
@@ -220,7 +267,9 @@ async def close_all_camera_groups(request: Request) -> bool:
 @camera_router.get("/group/all/pause_unpause", summary="Pause/unpause cameras")
 async def pause_camera_groups(request: Request) -> bool:
     try:
-        await get_or_create_camera_group_manager(app=request.app).pause_unpause_all_groups()
+        await get_or_create_camera_group_manager(
+            app=request.app
+        ).pause_unpause_all_groups()
         return True
     except Exception as e:
         logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)

@@ -9,10 +9,12 @@ from skellycam.core.camera.config.camera_config import crop_ov580_lens
 logger = logging.getLogger(__name__)
 
 
-def opencv_get_frame(cap: cv2.VideoCapture,
-                     frame_rec_arrays: list[np.recarray],
-                     stereo_sides: list[str | None],
-                     stereo_frame: np.ndarray | None = None) -> bool:
+def opencv_get_frame(
+    cap: cv2.VideoCapture,
+    frame_rec_arrays: list[np.recarray],
+    stereo_sides: list[str | None],
+    stereo_frame: np.ndarray | None = None,
+) -> bool:
     """
     THIS IS WHERE THE MAGIC HAPPENS
 
@@ -54,12 +56,20 @@ def opencv_get_frame(cap: cv2.VideoCapture,
     Ref: https://docs.opencv.org/3.4/d8/dfe/classcv_1_1VideoCapture.html#ae38c2a053d39d6b20c9c649e08ff0146
     """
     frame_rec_array = frame_rec_arrays[0]
-    frame_rec_array.frame_metadata.timestamps.pre_frame_grab_ns[0] = time.perf_counter_ns()
-    grab_success = cap.grab()  # Dequeue the most recent captured frame from the driver buffer ✨
-    frame_rec_array.frame_metadata.timestamps.post_frame_grab_ns[0] = time.perf_counter_ns()
+    frame_rec_array.frame_metadata.timestamps.pre_frame_grab_ns[0] = (
+        time.perf_counter_ns()
+    )
+    grab_success = (
+        cap.grab()
+    )  # Dequeue the most recent captured frame from the driver buffer ✨
+    frame_rec_array.frame_metadata.timestamps.post_frame_grab_ns[0] = (
+        time.perf_counter_ns()
+    )
 
     if not grab_success:
-        logger.error(f"Failed to grab frame from camera{frame_rec_array.frame_metadata.camera_info.camera_id[0]}")
+        logger.error(
+            f"Failed to grab frame from camera{frame_rec_array.frame_metadata.camera_info.camera_id[0]}"
+        )
         return False
 
     # Decode the raw frame data (typically MJPEG) into a BGR pixel array.
@@ -72,28 +82,46 @@ def opencv_get_frame(cap: cv2.VideoCapture,
     # of our downstream computation and inference will be grounded in. This is where the raw
     # measurement becomes a usable digital image.
 
-    frame_rec_array.frame_metadata.timestamps.pre_frame_retrieve_ns[0] = time.perf_counter_ns()
-    retrieve_success, image = cap.retrieve(image=frame_rec_array.image[0] if stereo_frame is None else stereo_frame)  # provide pre-allocated image for speed
-    frame_rec_array.frame_metadata.timestamps.post_frame_retrieve_ns[0] = time.perf_counter_ns()
+    frame_rec_array.frame_metadata.timestamps.pre_frame_retrieve_ns[0] = (
+        time.perf_counter_ns()
+    )
+    retrieve_success, image = cap.retrieve(
+        image=frame_rec_array.image[0] if stereo_frame is None else stereo_frame
+    )  # provide pre-allocated image for speed
+    frame_rec_array.frame_metadata.timestamps.post_frame_retrieve_ns[0] = (
+        time.perf_counter_ns()
+    )
 
     if not retrieve_success:
         logger.error(
-            f"Failed to retrieve frame from camera {frame_rec_array.frame_metadata.camera_info.camera_id[0]}")
+            f"Failed to retrieve frame from camera {frame_rec_array.frame_metadata.camera_info.camera_id[0]}"
+        )
         return False
     for rec_array, stereo_side in zip(frame_rec_arrays, stereo_sides):
         if stereo_side is not None:
             rec_array.image[0] = crop_ov580_lens(image, stereo_side)
-        rec_array.frame_metadata.timestamps[0] = frame_rec_array.frame_metadata.timestamps[0]
+        rec_array.frame_metadata.timestamps[0] = (
+            frame_rec_array.frame_metadata.timestamps[0]
+        )
         rec_array.frame_metadata.frame_number[0] += 1
         frame_stamp = f"camera.id{rec_array.frame_metadata.camera_info.camera_id[0]}.idx{rec_array.frame_metadata.camera_info.camera_index[0]}.fr{rec_array.frame_metadata.frame_number[0]}"
-        draw_doubled_text(image=rec_array.image[0],
-                          text=frame_stamp,
-                          x=10,
-                          y=40)
+        draw_doubled_text(image=rec_array.image[0], text=frame_stamp, x=10, y=40)
 
     return True
 
 
-def draw_doubled_text(image, text, x, y, font_scale=.8, color=(255, 210, 210), thickness=2):
-    cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (0, 0, 0), thickness * 4)
-    cv2.putText(image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, color, thickness)
+def draw_doubled_text(
+    image, text, x, y, font_scale=0.8, color=(255, 210, 210), thickness=2
+):
+    cv2.putText(
+        image,
+        text,
+        (x, y),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        font_scale,
+        (0, 0, 0),
+        thickness * 4,
+    )
+    cv2.putText(
+        image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, color, thickness
+    )

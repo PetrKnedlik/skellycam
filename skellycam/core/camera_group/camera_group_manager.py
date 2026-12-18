@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 import numpy as np
 from fastapi import FastAPI
 
-from skellycam.api.websocket.performance_data import extract_performance_data_from_frames
+from skellycam.api.websocket.performance_data import (
+    extract_performance_data_from_frames,
+)
 from skellycam.core.camera.config.camera_config import CameraConfigs
 from skellycam.core.camera_group.camera_group import CameraGroup
 from skellycam.core.ipc.pubsub.pubsub_manager import TopicTypes
@@ -32,11 +34,13 @@ class CameraGroupManager:
     worker_registry: WorkerRegistry
     closing: bool = False
     camera_groups: dict[CameraGroupIdString, CameraGroup] = field(default_factory=dict)
-    camera_group_framerate_subscriptions: dict[CameraGroupIdString, TopicSubscriptionQueue] = field(
-        default_factory=dict
-    )
+    camera_group_framerate_subscriptions: dict[
+        CameraGroupIdString, TopicSubscriptionQueue
+    ] = field(default_factory=dict)
 
-    async def create_and_start_camera_group(self, camera_configs: CameraConfigs) -> CameraGroup:
+    async def create_and_start_camera_group(
+        self, camera_configs: CameraConfigs
+    ) -> CameraGroup:
         """Create a camera group with the provided configuration settings."""
         camera_group = CameraGroup.create(
             camera_configs=camera_configs,
@@ -55,7 +59,9 @@ class CameraGroupManager:
             # half-started group down so a retry creates a fresh group instead
             # of finding this one and trying to "update" a group whose workers
             # already exited.
-            logger.error(f"Camera group {camera_group.id} failed to start, tearing it down")
+            logger.error(
+                f"Camera group {camera_group.id} failed to start, tearing it down"
+            )
             await self._discard_group(camera_group)
             raise
 
@@ -65,17 +71,23 @@ class CameraGroupManager:
         )
         return camera_group
 
-    async def create_or_update_camera_group(self, camera_configs: CameraConfigs) -> CameraGroup:
+    async def create_or_update_camera_group(
+        self, camera_configs: CameraConfigs
+    ) -> CameraGroup:
         """Create a camera group with the provided configuration settings."""
         camera_groups = self._get_configs_by_group(camera_configs)
         if not camera_groups:
             return await self.create_and_start_camera_group(camera_configs)
         if len(camera_groups) > 1:
-            raise NotImplementedError("Cannot update multiple camera groups at once (yet).")
+            raise NotImplementedError(
+                "Cannot update multiple camera groups at once (yet)."
+            )
         camera_group_id, configs = next(iter(camera_groups.items()))
         camera_group = self.get_camera_group(camera_group_id)
         if camera_group.ipc.shutdown_camera_group_flag.value:
-            logger.warning(f"Camera group {camera_group_id} stopped after a camera failure, rebuilding it")
+            logger.warning(
+                f"Camera group {camera_group_id} stopped after a camera failure, rebuilding it"
+            )
             await self._discard_group(camera_group)
             return await self.create_and_start_camera_group(camera_configs)
         await camera_group.update_camera_settings(requested_configs=configs)
@@ -127,12 +139,19 @@ class CameraGroupManager:
             await camera_group.start_recording(recording_info=recording_info)
             logger.info(f"Started recording for camera group ID: {camera_group.id}")
 
-    async def stop_recording_all_groups(self) -> list[tuple["RecordingInfo", "RecordingTimestampsStats"]]:
+    async def stop_recording_all_groups(
+        self,
+    ) -> list[tuple["RecordingInfo", "RecordingTimestampsStats"]]:
         """Stop recording for all camera groups."""
         results: list[tuple[RecordingInfo, RecordingTimestampsStats]] = []
         for camera_group in self.camera_groups.values():
-            if camera_group.cameras.orchestrator.first_recording_frame_number.value == -1:
-                logger.warning(f"Camera group {camera_group.id} is not recording, nothing to stop")
+            if (
+                camera_group.cameras.orchestrator.first_recording_frame_number.value
+                == -1
+            ):
+                logger.warning(
+                    f"Camera group {camera_group.id} is not recording, nothing to stop"
+                )
                 continue
             results.append(await camera_group.stop_recording())
             logger.info(f"Stopped recording for camera group ID: {camera_group.id}")
@@ -142,11 +161,14 @@ class CameraGroupManager:
         self,
         if_newer_than: int,
         display_image_sizes: dict[CameraIdString, dict[str, float]] | None = None,
-    ) -> dict[CameraGroupIdString, tuple[FrameNumberInt, MultiframeTimestampFloat, bytearray]]:
+    ) -> dict[
+        CameraGroupIdString, tuple[FrameNumberInt, MultiframeTimestampFloat, bytearray]
+    ]:
         if self.closing:
             return {}
         fe_payloads: dict[
-            CameraGroupIdString, tuple[FrameNumberInt, MultiframeTimestampFloat, bytearray]
+            CameraGroupIdString,
+            tuple[FrameNumberInt, MultiframeTimestampFloat, bytearray],
         ] = {}
         for camera_group in self.camera_groups.values():
             fe_return = camera_group.get_latest_frontend_payload(
@@ -158,17 +180,28 @@ class CameraGroupManager:
             frame_number, multiframe_timestamp, fe_payload = fe_return
             if fe_payload is None:
                 continue
-            fe_payloads[camera_group.id] = (frame_number, multiframe_timestamp, fe_payload)
+            fe_payloads[camera_group.id] = (
+                frame_number,
+                multiframe_timestamp,
+                fe_payload,
+            )
         return fe_payloads
 
-    def get_backend_framerate_updates(self) -> dict[CameraGroupIdString, CurrentFramerate]:
+    def get_backend_framerate_updates(
+        self,
+    ) -> dict[CameraGroupIdString, CurrentFramerate]:
         """Get the latest framerate updates for all camera groups."""
         framerate_updates: dict[CameraGroupIdString, CurrentFramerate] = {}
-        for camera_group_id, subscription in self.camera_group_framerate_subscriptions.items():
+        for (
+            camera_group_id,
+            subscription,
+        ) in self.camera_group_framerate_subscriptions.items():
             if not subscription.empty():
                 framerate_update = subscription.get()
                 if isinstance(framerate_update, FramerateMessage):
-                    framerate_updates[camera_group_id] = framerate_update.current_framerate
+                    framerate_updates[camera_group_id] = (
+                        framerate_update.current_framerate
+                    )
                 else:
                     raise TypeError(
                         f"Received unexpected data type from framerate subscription: "
@@ -199,7 +232,9 @@ class CameraGroupManager:
                 )
                 result[camera_group.id] = perf_data
             except Exception as e:
-                logger.debug(f"Error extracting performance data for group {camera_group.id}: {e}")
+                logger.debug(
+                    f"Error extracting performance data for group {camera_group.id}: {e}"
+                )
         return result
 
     def pause_all_groups(self, await_paused: bool = True) -> None:
@@ -233,7 +268,8 @@ class CameraGroupManager:
         """Convert the CameraGroupManager to a serializable state dictionary."""
         return {
             "camera_groups": {
-                cg_id: cg.to_state().model_dump() for cg_id, cg in self.camera_groups.items()
+                cg_id: cg.to_state().model_dump()
+                for cg_id, cg in self.camera_groups.items()
             }
         }
 

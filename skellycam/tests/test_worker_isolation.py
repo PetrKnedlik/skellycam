@@ -24,15 +24,27 @@ def test_crash_stops_only_its_owner(mode: WorkerMode) -> None:
     owner = multiprocessing.Value("b", False)
     independent = multiprocessing.Value("b", False)
     registry = WorkerRegistry(global_kill_flag=application, worker_mode=mode)
-    sibling = registry.create_worker(target=_wait_for_stop, name="sibling", shutdown_flag=owner, kwargs={"stop": owner})
-    unrelated = registry.create_worker(target=_wait_for_stop, name="unrelated", shutdown_flag=independent, kwargs={"stop": independent})
+    sibling = registry.create_worker(
+        target=_wait_for_stop,
+        name="sibling",
+        shutdown_flag=owner,
+        kwargs={"stop": owner},
+    )
+    unrelated = registry.create_worker(
+        target=_wait_for_stop,
+        name="unrelated",
+        shutdown_flag=independent,
+        kwargs={"stop": independent},
+    )
     failing = registry.create_worker(target=_crash, name="failing", shutdown_flag=owner)
     registry.start_heartbeat()
     try:
         for worker in (sibling, unrelated, failing):
             worker.start()
         deadline = time.monotonic() + 20
-        while (failing.is_alive() or sibling.is_alive()) and time.monotonic() < deadline:
+        while (
+            failing.is_alive() or sibling.is_alive()
+        ) and time.monotonic() < deadline:
             time.sleep(0.05)
         time.sleep(1.5)
         assert failing.exitcode not in (None, 0)

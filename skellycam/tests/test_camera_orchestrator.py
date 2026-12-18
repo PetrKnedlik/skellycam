@@ -1,4 +1,5 @@
 """Tests for CameraOrchestrator frame synchronization and recording logic."""
+
 import multiprocessing
 
 import pytest
@@ -15,6 +16,7 @@ def _make_orchestrator(camera_ids: list[str]) -> CameraOrchestrator:
 # ---------------------------------------------------------------------------
 # CameraStatus
 # ---------------------------------------------------------------------------
+
 
 class TestCameraStatus:
     def test_default_is_not_ready(self) -> None:
@@ -69,6 +71,7 @@ class TestCameraStatus:
 # ---------------------------------------------------------------------------
 # CameraOrchestrator — Frame Synchronization
 # ---------------------------------------------------------------------------
+
 
 class TestCameraOrchestratorSync:
     def test_not_ready_until_all_connected(self) -> None:
@@ -129,6 +132,7 @@ class TestCameraOrchestratorSync:
 # CameraOrchestrator — Recording Flags
 # ---------------------------------------------------------------------------
 
+
 class TestCameraOrchestratorRecording:
     def test_no_recording_by_default(self) -> None:
         orch = _make_orchestrator(["cam0"])
@@ -173,6 +177,7 @@ class TestCameraOrchestratorRecording:
 # ---------------------------------------------------------------------------
 # CameraOrchestrator — Pause/Unpause
 # ---------------------------------------------------------------------------
+
 
 class TestCameraOrchestratorPause:
     @pytest.mark.asyncio

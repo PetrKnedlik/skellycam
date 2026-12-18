@@ -33,6 +33,7 @@ class AudioRecorder:
     Uses a callback-based InputStream for minimal latency and accurate timing.
     Audio chunks are timestamped with perf_counter_ns for sync with video frames.
     """
+
     audio_file_path: str = "audio.wav"
     mic_device_index: int = 0
     timebase_mapping: TimebaseMapping = field(default_factory=TimebaseMapping)
@@ -42,7 +43,9 @@ class AudioRecorder:
 
     _stream: sd.InputStream | None = field(default=None, repr=False)
     _frames: list[np.ndarray] = field(default_factory=list, repr=False)
-    _chunk_timestamps: list[AudioChunkTimestamp] = field(default_factory=list, repr=False)
+    _chunk_timestamps: list[AudioChunkTimestamp] = field(
+        default_factory=list, repr=False
+    )
     _stop_event: Event = field(default_factory=Event, repr=False)
     _start_perf_ns: int = field(default=0, repr=False)
 
@@ -56,11 +59,15 @@ class AudioRecorder:
         device_info = sd.query_devices(self.mic_device_index)
         max_channels = int(device_info["max_input_channels"])
         if max_channels < 1:
-            raise RuntimeError(f"Device {self.mic_device_index} ({device_info['name']!r}) has no input channels")
+            raise RuntimeError(
+                f"Device {self.mic_device_index} ({device_info['name']!r}) has no input channels"
+            )
         self.channels = min(self.channels, max_channels)
 
-        logger.info(f"Starting audio recording: device={self.mic_device_index}, "
-                    f"rate={self.sample_rate}, channels={self.channels}")
+        logger.info(
+            f"Starting audio recording: device={self.mic_device_index}, "
+            f"rate={self.sample_rate}, channels={self.channels}"
+        )
 
         self._frames = []
         self._chunk_timestamps = []
@@ -94,8 +101,10 @@ class AudioRecorder:
 
         self._save_wav()
         self._save_timestamps()
-        logger.info(f"Audio saved: {len(self._frames)} chunks, "
-                    f"{len(self._frames) * self.chunk_size / self.sample_rate:.2f}s")
+        logger.info(
+            f"Audio saved: {len(self._frames)} chunks, "
+            f"{len(self._frames) * self.chunk_size / self.sample_rate:.2f}s"
+        )
 
     def _audio_callback(
         self,
@@ -112,11 +121,13 @@ class AudioRecorder:
 
         capture_ns = time.perf_counter_ns()
         self._frames.append(indata.copy())
-        self._chunk_timestamps.append(AudioChunkTimestamp(
-            chunk_number=len(self._chunk_timestamps),
-            perf_counter_ns=capture_ns,
-            num_samples=frames,
-        ))
+        self._chunk_timestamps.append(
+            AudioChunkTimestamp(
+                chunk_number=len(self._chunk_timestamps),
+                perf_counter_ns=capture_ns,
+                num_samples=frames,
+            )
+        )
 
     def _save_wav(self) -> None:
         """Write captured audio frames to a WAV file."""
@@ -134,7 +145,10 @@ class AudioRecorder:
 
         chunk_durations = []
         for i in range(1, len(self._chunk_timestamps)):
-            dt_ns = self._chunk_timestamps[i].perf_counter_ns - self._chunk_timestamps[i - 1].perf_counter_ns
+            dt_ns = (
+                self._chunk_timestamps[i].perf_counter_ns
+                - self._chunk_timestamps[i - 1].perf_counter_ns
+            )
             chunk_durations.append(dt_ns / 1e9)
 
         info = {
@@ -146,16 +160,29 @@ class AudioRecorder:
             "total_chunks": len(self._chunk_timestamps),
             "total_samples": sum(ct.num_samples for ct in self._chunk_timestamps),
             "start_perf_counter_ns": self._start_perf_ns,
-            "end_perf_counter_ns": self._chunk_timestamps[-1].perf_counter_ns if self._chunk_timestamps else 0,
-            "duration_seconds": (self._chunk_timestamps[-1].perf_counter_ns - self._start_perf_ns) / 1e9 if self._chunk_timestamps else 0,
-            "mean_chunk_duration_seconds": float(np.mean(chunk_durations)) if chunk_durations else 0,
-            "std_chunk_duration_seconds": float(np.std(chunk_durations)) if chunk_durations else 0,
+            "end_perf_counter_ns": self._chunk_timestamps[-1].perf_counter_ns
+            if self._chunk_timestamps
+            else 0,
+            "duration_seconds": (
+                self._chunk_timestamps[-1].perf_counter_ns - self._start_perf_ns
+            )
+            / 1e9
+            if self._chunk_timestamps
+            else 0,
+            "mean_chunk_duration_seconds": float(np.mean(chunk_durations))
+            if chunk_durations
+            else 0,
+            "std_chunk_duration_seconds": float(np.std(chunk_durations))
+            if chunk_durations
+            else 0,
             "timebase_mapping": {
                 "utc_time_ns": self.timebase_mapping.utc_time_ns,
                 "perf_counter_ns": self.timebase_mapping.perf_counter_ns,
                 "local_time_utc_offset": self.timebase_mapping.local_time_utc_offset,
             },
-            "chunk_timestamps_perf_ns": [ct.perf_counter_ns for ct in self._chunk_timestamps],
+            "chunk_timestamps_perf_ns": [
+                ct.perf_counter_ns for ct in self._chunk_timestamps
+            ],
         }
 
         with open(timestamps_path, "w") as f:
@@ -165,13 +192,10 @@ class AudioRecorder:
 
 if __name__ == "__main__":
     recorder = AudioRecorder(
-        audio_file_path="test.wav",
-        timebase_mapping=TimebaseMapping()
-
-
+        audio_file_path="test.wav", timebase_mapping=TimebaseMapping()
     )
     recorder.start()
     time.sleep(10)
     recorder.stop()
 
-    print( f"Audio recorder stopped, audio saved to: {recorder.audio_file_path}")
+    print(f"Audio recorder stopped, audio saved to: {recorder.audio_file_path}")

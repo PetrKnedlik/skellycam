@@ -16,5 +16,7 @@ BUILD_TIMESTAMP: str = "unknown"
 BUILD_TAG: str = "untagged"
 
 # ── Telemetry ──
-SKELLYPINGS_SERVER_URL: str = "https://skellypings-401698866387.northamerica-northeast1.run.app"
+SKELLYPINGS_SERVER_URL: str = (
+    "https://skellypings-401698866387.northamerica-northeast1.run.app"
+)
 SKELLYPINGS_SECRET: str = "not-configured"

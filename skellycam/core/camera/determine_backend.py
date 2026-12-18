@@ -16,10 +16,12 @@ class OpenCVBackend:
     name: str
 
     @classmethod
-    def from_backend_id(cls, backend_id: int) -> 'OpenCVBackend':
+    def from_backend_id(cls, backend_id: int) -> "OpenCVBackend":
         name = getBackendName(backend_id)
         if name is None:
-            logger.warning(f"Unknown OpenCV backend ID: {backend_id}. Defaulting to cv2.CAP_ANY.")
+            logger.warning(
+                f"Unknown OpenCV backend ID: {backend_id}. Defaulting to cv2.CAP_ANY."
+            )
             backend_id = cv2.CAP_ANY
             name = getBackendName(backend_id)
         return cls(id=backend_id, name=name)
@@ -59,10 +61,14 @@ def determine_opencv_camera_backend() -> OpenCVBackend:
         # macOS / other — use the first available backend, or CAP_ANY as fallback.
         # TODO: Check that this works on intel macs as well
         if cv2.CAP_AVFOUNDATION in supported_backends:
-            logger.debug("AVFoundation backend is supported. Using AVFoundation for camera capture on macOS.")
+            logger.debug(
+                "AVFoundation backend is supported. Using AVFoundation for camera capture on macOS."
+            )
             backend = OpenCVBackend.from_backend_id(cv2.CAP_AVFOUNDATION)
         else:
-            logger.warning("AVFoundation backend is not supported. Defaulting to first available backend reported")
+            logger.warning(
+                "AVFoundation backend is not supported. Defaulting to first available backend reported"
+            )
             backend = OpenCVBackend.from_backend_id(
                 supported_backends[0] if len(supported_backends) > 0 else cv2.CAP_ANY
             )

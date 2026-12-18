@@ -25,18 +25,24 @@ loop_minus_copy_durations = loop_durations - copy_durations
 mean_copy_duration_us = np.mean(copy_durations) / 1e3
 median_copy_duration_us = np.median(copy_durations) / 1e3
 std_copy_duration_us = np.std(copy_durations) / 1e3
-mad_copy_duration_us = np.median(np.abs(copy_durations - np.median(copy_durations))) / 1e3
+mad_copy_duration_us = (
+    np.median(np.abs(copy_durations - np.median(copy_durations))) / 1e3
+)
 
 mean_loop_duration_us = np.mean(loop_durations) / 1e3
 median_loop_duration_us = np.median(loop_durations) / 1e3
 std_loop_duration_us = np.std(loop_durations) / 1e3
-mad_loop_duration_us = np.median(np.abs(loop_durations - np.median(loop_durations))) / 1e3
+mad_loop_duration_us = (
+    np.median(np.abs(loop_durations - np.median(loop_durations))) / 1e3
+)
 
 mean_loop_minus_copy_duration_us = np.mean(loop_minus_copy_durations) / 1e3
 median_loop_minus_copy_duration_us = np.median(loop_minus_copy_durations) / 1e3
 std_loop_minus_copy_duration_us = np.std(loop_minus_copy_durations) / 1e3
-mad_loop_minus_copy_duration_us = np.median(
-    np.abs(loop_minus_copy_durations - np.median(loop_minus_copy_durations))) / 1e3
+mad_loop_minus_copy_duration_us = (
+    np.median(np.abs(loop_minus_copy_durations - np.median(loop_minus_copy_durations)))
+    / 1e3
+)
 
 # Print the results
 print(f"Copy duration statistics (us):")

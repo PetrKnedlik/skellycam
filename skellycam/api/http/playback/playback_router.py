@@ -13,6 +13,7 @@ Endpoints:
   GET  /playback/{recording_id}/timestamps               — timestamps for all videos
   GET  /playback/{recording_id}/videos/{video_id}/timestamps — timestamps for one video
 """
+
 import csv
 import logging
 from pathlib import Path
@@ -39,6 +40,7 @@ TIMESTAMP_EXTENSIONS = {".csv"}
 # Response models
 # ---------------------------------------------------------------------------
 
+
 class VideoInfo(BaseModel):
     video_id: str
     filename: str
@@ -63,6 +65,7 @@ class RecordingListEntry(BaseModel):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _resolve_recording_path(
     recording_id: str,
@@ -105,7 +108,7 @@ def _discover_videos(folder: Path) -> dict[str, Path]:
 
     for p in sorted(folder.iterdir()):
         if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS:
-            if p.stem.endswith('.web'):
+            if p.stem.endswith(".web"):
                 continue  # skip web-compatible sidecars created by _ensure_web_compatible
             video_id = p.stem
             videos[video_id] = p
@@ -126,7 +129,7 @@ def _ensure_web_compatible(video_path: Path) -> Path:
     if is_web_compatible_file(video_path):
         return video_path
 
-    sidecar = video_path.parent / (video_path.stem + '.web.mp4')
+    sidecar = video_path.parent / (video_path.stem + ".web.mp4")
     if sidecar.is_file() and sidecar.stat().st_size > 0:
         logger.debug(f"Serving cached web sidecar: {sidecar.name}")
         return sidecar
@@ -147,10 +150,18 @@ def _find_video_folder(recording_path: Path) -> Path:
     """
     synced = recording_path / "synchronized_videos"
     if synced.is_dir():
-        if any(p.suffix.lower() in VIDEO_EXTENSIONS for p in synced.iterdir() if p.is_file()):
+        if any(
+            p.suffix.lower() in VIDEO_EXTENSIONS
+            for p in synced.iterdir()
+            if p.is_file()
+        ):
             return synced
 
-    if any(p.suffix.lower() in VIDEO_EXTENSIONS for p in recording_path.iterdir() if p.is_file()):
+    if any(
+        p.suffix.lower() in VIDEO_EXTENSIONS
+        for p in recording_path.iterdir()
+        if p.is_file()
+    ):
         return recording_path
 
     raise FileNotFoundError(
@@ -209,7 +220,10 @@ def _get_recording_stats(recording_path: Path, video_folder: Path) -> dict:
                     timestamp_col = None
                     for i, col_name in enumerate(header):
                         col_lower = col_name.strip().lower()
-                        if any(kw in col_lower for kw in ["timestamp", "time", "elapsed", "seconds"]):
+                        if any(
+                            kw in col_lower
+                            for kw in ["timestamp", "time", "elapsed", "seconds"]
+                        ):
                             timestamp_col = i
                             break
 
@@ -244,13 +258,16 @@ def _get_created_timestamp(recording_path: Path) -> str | None:
     try:
         stat = recording_path.stat()
         from datetime import datetime
+
         created = datetime.fromtimestamp(stat.st_mtime)
         return created.isoformat(timespec="seconds")
     except OSError:
         return None
 
 
-def _read_timestamp_values_for_video(recording_path: Path, video_id: str) -> list[float] | None:
+def _read_timestamp_values_for_video(
+    recording_path: Path, video_id: str
+) -> list[float] | None:
     """Read the timestamp CSV for a video and return the list of float timestamps.
 
     Returns None if no matching CSV can be found or parsed.
@@ -281,7 +298,10 @@ def _read_timestamp_values_for_video(recording_path: Path, video_id: str) -> lis
                     timestamp_col: int | None = None
                     for i, col_name in enumerate(header):
                         col_lower = col_name.strip().lower()
-                        if any(kw in col_lower for kw in ["timestamp", "time", "elapsed", "seconds"]):
+                        if any(
+                            kw in col_lower
+                            for kw in ["timestamp", "time", "elapsed", "seconds"]
+                        ):
                             timestamp_col = i
                             break
 
@@ -301,6 +321,7 @@ def _read_timestamp_values_for_video(recording_path: Path, video_id: str) -> lis
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @playback_router.get("/recordings", summary="List available recordings")
 def list_recordings(
@@ -324,7 +345,8 @@ def list_recordings(
         try:
             video_folder = _find_video_folder(child)
             video_count = sum(
-                1 for p in video_folder.iterdir()
+                1
+                for p in video_folder.iterdir()
                 if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS
             )
             if video_count > 0:
@@ -332,16 +354,18 @@ def list_recordings(
                 created_ts = _get_created_timestamp(child)
                 stats = _get_recording_stats(child, video_folder)
 
-                entries.append(RecordingListEntry(
-                    name=child.name,
-                    path=str(child),
-                    video_count=video_count,
-                    total_size_bytes=total_size,
-                    created_timestamp=created_ts,
-                    total_frames=stats.get("total_frames"),
-                    duration_seconds=stats.get("duration_seconds"),
-                    fps=stats.get("fps"),
-                ))
+                entries.append(
+                    RecordingListEntry(
+                        name=child.name,
+                        path=str(child),
+                        video_count=video_count,
+                        total_size_bytes=total_size,
+                        created_timestamp=created_ts,
+                        total_frames=stats.get("total_frames"),
+                        duration_seconds=stats.get("duration_seconds"),
+                        fps=stats.get("fps"),
+                    )
+                )
         except (FileNotFoundError, PermissionError):
             continue
 
@@ -368,25 +392,33 @@ def list_videos(
 
     videos = _discover_videos(video_folder)
     if not videos:
-        raise HTTPException(status_code=404, detail=f"No video files found in {video_folder}")
+        raise HTTPException(
+            status_code=404, detail=f"No video files found in {video_folder}"
+        )
 
     logger.info(f"Discovered {len(videos)} videos in recording '{recording_id}'")
     result = []
     for vid_id, path in videos.items():
         try:
             parsed = ParsedVideoFilename.from_path(path)
-            cam_id, cam_index, rec_name = parsed.camera_id, parsed.camera_index, parsed.recording_name
+            cam_id, cam_index, rec_name = (
+                parsed.camera_id,
+                parsed.camera_index,
+                parsed.recording_name,
+            )
         except ValueError:
             cam_id, cam_index, rec_name = None, None, None
-        result.append(VideoInfo(
-            video_id=vid_id,
-            filename=path.name,
-            size_bytes=path.stat().st_size,
-            stream_url=f"/skellycam/playback/{recording_id}/videos/{vid_id}",
-            camera_id=cam_id,
-            camera_index=cam_index,
-            recording_name=rec_name,
-        ))
+        result.append(
+            VideoInfo(
+                video_id=vid_id,
+                filename=path.name,
+                size_bytes=path.stat().st_size,
+                stream_url=f"/skellycam/playback/{recording_id}/videos/{vid_id}",
+                camera_id=cam_id,
+                camera_index=cam_index,
+                recording_name=rec_name,
+            )
+        )
     return result
 
 
@@ -411,11 +443,16 @@ def stream_video(
 
     videos = _discover_videos(video_folder)
     if video_id not in videos:
-        raise HTTPException(status_code=404, detail=f"Video '{video_id}' not found in recording '{recording_id}'")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Video '{video_id}' not found in recording '{recording_id}'",
+        )
 
     video_path = videos[video_id]
     if not video_path.is_file():
-        raise HTTPException(status_code=404, detail=f"Video file no longer exists: {video_path}")
+        raise HTTPException(
+            status_code=404, detail=f"Video file no longer exists: {video_path}"
+        )
 
     serve_path = _ensure_web_compatible(video_path)
 
@@ -432,7 +469,7 @@ def stream_video(
     return FileResponse(
         path=str(serve_path),
         media_type=media_type,
-        content_disposition_type='inline',
+        content_disposition_type="inline",
         filename=serve_path.name,
     )
 

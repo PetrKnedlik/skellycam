@@ -7,9 +7,14 @@ from skellycam.core.device_detection import ov580_firmware
 def patch_loader(monkeypatch, stdout, scans):
     runs = []
     monkeypatch.setattr(ov580_firmware.platform, "system", lambda: "Windows")
-    monkeypatch.setattr(ov580_firmware.subprocess, "run",
-                        lambda *args, **kwargs: runs.append(args) or SimpleNamespace(stdout=stdout))
-    monkeypatch.setattr(ov580_firmware, "enumerate_cameras", lambda apiPreference: scans.pop(0))
+    monkeypatch.setattr(
+        ov580_firmware.subprocess,
+        "run",
+        lambda *args, **kwargs: runs.append(args) or SimpleNamespace(stdout=stdout),
+    )
+    monkeypatch.setattr(
+        ov580_firmware, "enumerate_cameras", lambda apiPreference: scans.pop(0)
+    )
     monkeypatch.setattr(ov580_firmware.time, "sleep", lambda seconds: None)
     return runs
 
@@ -25,7 +30,9 @@ def test_uploaded_firmware_waits_for_the_camera(monkeypatch, tmp_path):
     monkeypatch.setenv(ov580_firmware.FIRMWARE_LOADER_ENV, str(tmp_path / "loader.exe"))
     camera = SimpleNamespace(vid=OV580_VENDOR_ID, pid=OV580_PRODUCT_ID)
     scans = [[], [], [camera]]
-    runs = patch_loader(monkeypatch, "Found OrbisEyeCam UsbBoot mode\nFirmware uploaded...", scans)
+    runs = patch_loader(
+        monkeypatch, "Found OrbisEyeCam UsbBoot mode\nFirmware uploaded...", scans
+    )
     ov580_firmware.load_ov580_firmware(700)
     assert len(runs) == 1 and scans == []
 

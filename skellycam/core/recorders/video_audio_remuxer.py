@@ -53,6 +53,7 @@ def _do_remux(
     metadata_json: dict,
 ) -> None:
     import av  # lazy import: keeps av out of the main process until remuxing actually runs (potentially causing problems with opencv on macos)
+
     video_in = av.open(video_path)
     audio_in = None
     output = av.open(output_path, mode="w")
@@ -77,8 +78,7 @@ def _do_remux(
         if frame_timestamps_perf_ns:
             t0 = frame_timestamps_perf_ns[0]
             video_pts_values = [
-                int((ts - t0) / 1e9 * 90000)
-                for ts in frame_timestamps_perf_ns
+                int((ts - t0) / 1e9 * 90000) for ts in frame_timestamps_perf_ns
             ]
         else:
             video_pts_values = []
@@ -98,7 +98,9 @@ def _do_remux(
             if frame_timestamps_perf_ns:
                 offset_ns = audio_start_perf_ns - frame_timestamps_perf_ns[0]
                 audio_offset_samples = int(offset_ns / 1e9 * a_in_stream.rate)
-                logger.debug(f"Audio sync offset: {offset_ns / 1e6:.1f}ms ({audio_offset_samples} samples)")
+                logger.debug(
+                    f"Audio sync offset: {offset_ns / 1e6:.1f}ms ({audio_offset_samples} samples)"
+                )
 
         # Decode video, apply VFR PTS, re-encode
         frame_idx = 0
@@ -150,8 +152,7 @@ def load_frame_timestamps_from_csv(csv_path: str) -> list[int]:
     ts_col = "timestamp.perf_counter_ns.ns"
     if ts_col not in df.columns:
         raise ValueError(
-            f"Expected column '{ts_col}' in {csv_path}, "
-            f"found columns: {df.columns}"
+            f"Expected column '{ts_col}' in {csv_path}, found columns: {df.columns}"
         )
     return df[ts_col].cast(pl.Int64).to_list()
 

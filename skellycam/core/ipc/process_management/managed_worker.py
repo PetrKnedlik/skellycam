@@ -18,6 +18,7 @@ ManagedThread:
   - Cannot be force-killed; terminate/kill set the shutdown_flag
     and rely on the worker function checking it
 """
+
 import abc
 import atexit
 import logging
@@ -121,7 +122,9 @@ class ManagedWorker(abc.ABC):
             return
 
         # Step 2: terminate
-        logger.warning(f"{self.name} (PID: {self.pid}) didn't exit in time, sending terminate")
+        logger.warning(
+            f"{self.name} (PID: {self.pid}) didn't exit in time, sending terminate"
+        )
         self.terminate()
         self.join(timeout=sigterm_timeout)
 
@@ -130,7 +133,9 @@ class ManagedWorker(abc.ABC):
             return
 
         # Step 3: kill
-        logger.error(f"{self.name} (PID: {self.pid}) didn't respond to terminate, sending kill")
+        logger.error(
+            f"{self.name} (PID: {self.pid}) didn't respond to terminate, sending kill"
+        )
         self.kill()
         self.join(timeout=2.0)
 
@@ -180,7 +185,7 @@ def _process_entry_point(
     signal.signal(signal.SIGINT, _on_signal)
 
     if log_queue is not None:
-        configure_logging(LogLevels.TRACE, ws_queue=log_queue, use_file_handler = False)
+        configure_logging(LogLevels.TRACE, ws_queue=log_queue, use_file_handler=False)
 
     clean_exit = False
 
@@ -201,8 +206,7 @@ def _process_entry_point(
         clean_exit = True
     except Exception as e:
         logger.exception(
-            f"Unhandled exception in ManagedProcess {name} "
-            f"(PID: {os.getpid()}): {e}"
+            f"Unhandled exception in ManagedProcess {name} (PID: {os.getpid()}): {e}"
         )
         shutdown_flag.value = True
         raise
@@ -308,19 +312,21 @@ class ManagedThread(ManagedWorker):
         )
 
     def _run_wrapper(self) -> None:
-        logger.debug(f"ManagedThread {self.name} (TID: {threading.get_ident()}) started")
+        logger.debug(
+            f"ManagedThread {self.name} (TID: {threading.get_ident()}) started"
+        )
         try:
             self._target_fn(**self._worker_kwargs)
             self._exitcode = 0
         except Exception as e:
-            logger.exception(
-                f"Unhandled exception in ManagedThread {self.name}: {e}"
-            )
+            logger.exception(f"Unhandled exception in ManagedThread {self.name}: {e}")
             self._exitcode = 1
             self._shutdown_flag.value = True
             raise
         finally:
-            logger.debug(f"ManagedThread {self.name} (TID: {threading.get_ident()}) exiting")
+            logger.debug(
+                f"ManagedThread {self.name} (TID: {threading.get_ident()}) exiting"
+            )
 
     def start(self) -> None:
         self._thread.start()

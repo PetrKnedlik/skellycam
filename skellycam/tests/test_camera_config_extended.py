@@ -1,4 +1,5 @@
 """Extended tests for CameraConfig — validation, orientation, serialization edge cases."""
+
 import numpy as np
 import pytest
 
@@ -19,6 +20,7 @@ from skellycam.core.camera.config.image_resolution import ImageResolution
 # ---------------------------------------------------------------------------
 # validate_camera_configs
 # ---------------------------------------------------------------------------
+
 
 class TestValidateCameraConfigs:
     def test_valid_configs_pass(self) -> None:
@@ -53,6 +55,7 @@ class TestValidateCameraConfigs:
 # ---------------------------------------------------------------------------
 # Orientation and Image Shape
 # ---------------------------------------------------------------------------
+
 
 class TestCameraConfigOrientation:
     def test_landscape_no_rotation(self) -> None:
@@ -109,6 +112,7 @@ class TestCameraConfigOrientation:
 # Numpy Record Array Roundtrip — Edge Cases
 # ---------------------------------------------------------------------------
 
+
 class TestFrameCameraInfo:
     def test_camera_info_with_rotation(self) -> None:
         config = CameraConfig(
@@ -141,6 +145,7 @@ class TestFrameCameraInfo:
 # Image Size Calculation
 # ---------------------------------------------------------------------------
 
+
 class TestImageSizeBytes:
     def test_default_image_size(self) -> None:
         config = CameraConfig()
@@ -159,9 +164,11 @@ class TestImageSizeBytes:
 # get_video_file_type
 # ---------------------------------------------------------------------------
 
+
 class TestGetVideoFileType:
     def test_known_fourcc_codes(self) -> None:
         import cv2
+
         assert get_video_file_type(cv2.VideoWriter.fourcc(*"H264")) == "mp4"
         assert get_video_file_type(cv2.VideoWriter.fourcc(*"X264")) == "mp4"
         assert get_video_file_type(cv2.VideoWriter.fourcc(*"XVID")) == "avi"
@@ -174,6 +181,7 @@ class TestGetVideoFileType:
 # ---------------------------------------------------------------------------
 # ImageResolution
 # ---------------------------------------------------------------------------
+
 
 class TestImageResolution:
     def test_from_string(self) -> None:

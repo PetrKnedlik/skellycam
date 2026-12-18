@@ -1,4 +1,5 @@
 """Tests for ManagedWorker and WorkerRegistry process/thread lifecycle management."""
+
 import multiprocessing
 from multiprocessing.sharedctypes import Synchronized
 import time
@@ -41,6 +42,7 @@ def _worker_that_respects_kill_flag(
 # ---------------------------------------------------------------------------
 # ManagedThread
 # ---------------------------------------------------------------------------
+
 
 class TestManagedThread:
     def test_thread_starts_and_exits(self) -> None:
@@ -89,6 +91,7 @@ class TestManagedThread:
 
     def test_thread_pid_is_parent(self) -> None:
         import os
+
         kill_flag = multiprocessing.Value("b", False)
         thread = ManagedThread(
             target=_worker_that_exits_cleanly,
@@ -112,6 +115,7 @@ class TestManagedThread:
 # ---------------------------------------------------------------------------
 # ManagedWorker.terminate_gracefully
 # ---------------------------------------------------------------------------
+
 
 class TestTerminateGracefully:
     def test_already_dead_worker(self) -> None:
@@ -148,6 +152,7 @@ class TestTerminateGracefully:
 # ---------------------------------------------------------------------------
 # WorkerRegistry
 # ---------------------------------------------------------------------------
+
 
 class TestWorkerRegistry:
     def test_create_thread_worker(self) -> None:

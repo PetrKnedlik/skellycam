@@ -1,4 +1,3 @@
-
 import logging
 
 from fastapi import APIRouter, WebSocket, Request
@@ -15,7 +14,6 @@ async def websocket_server_connect(websocket: WebSocket):
     await websocket.accept()
     app = websocket.scope["app"]
     logger.success(f"Websocket connection established at url: {websocket.url}")
-    async with WebsocketServer(websocket=websocket,
-                               app=app) as websocket_server:
+    async with WebsocketServer(websocket=websocket, app=app) as websocket_server:
         await websocket_server.run()
     logger.info("Websocket closed")

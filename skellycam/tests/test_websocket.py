@@ -1,4 +1,5 @@
 """Tests for the WebSocket connect endpoint and basic protocol."""
+
 import json
 
 import pytest
@@ -15,17 +16,20 @@ class TestWebsocketConnect:
         """Sending 'ping' text should receive 'pong' back."""
         with client.websocket_connect("/skellycam/websocket/connect") as ws:
             ws.send_text("ping")
-            
+
             # Use a loop to skip app_state messages
             for _ in range(5):  # Try a few times
                 response = ws.receive_text()
                 try:
                     data = json.loads(response)
-                    if isinstance(data, dict) and data.get("message_type") in ("app_state", "framerate_update"):
+                    if isinstance(data, dict) and data.get("message_type") in (
+                        "app_state",
+                        "framerate_update",
+                    ):
                         continue
                 except json.JSONDecodeError:
                     pass
-                
+
                 assert response == "pong"
                 break
             else:
@@ -48,24 +52,29 @@ class TestWebsocketConnect:
     def test_websocket_frame_acknowledgment(self, client, mock_camera_group_manager):
         """Sending a frame acknowledgment JSON updates the server state."""
         with client.websocket_connect("/skellycam/websocket/connect") as ws:
-            ack_message = json.dumps({
-                "frameNumber": 42,
-                "displayImageSizes": None,
-            })
+            ack_message = json.dumps(
+                {
+                    "frameNumber": 42,
+                    "displayImageSizes": None,
+                }
+            )
             ws.send_text(ack_message)
             # Send a ping to verify connection is still alive after the ack
             ws.send_text("ping")
-            
+
             # Loop to skip app_state messages
             for _ in range(5):
                 response = ws.receive_text()
                 try:
                     data = json.loads(response)
-                    if isinstance(data, dict) and data.get("message_type") in ("app_state", "framerate_update"):
+                    if isinstance(data, dict) and data.get("message_type") in (
+                        "app_state",
+                        "framerate_update",
+                    ):
                         continue
                 except json.JSONDecodeError:
                     pass
-                    
+
                 assert response == "pong"
                 break
             else:

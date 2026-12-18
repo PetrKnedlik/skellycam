@@ -11,22 +11,32 @@ from skellycam.core.camera.config.image_rotation_types import RotationTypes
 from skellycam.core.types.numpy_record_dtypes import FRAME_CAMERA_INFO_DTYPE
 from skellycam.core.types.type_overloads import CameraIdString, BYTES_PER_MONO_PIXEL
 from skellycam.core.types.type_overloads import CameraIndexInt, CameraNameString
-from skellycam.core.camera.opencv.opencv_helpers.recommend_camera_exposure_setting import ExposureModes
+from skellycam.core.camera.opencv.opencv_helpers.recommend_camera_exposure_setting import (
+    ExposureModes,
+)
 from skellycam.core.recorders.videos.fourcc_codec_helpers import FOURCC_TO_EXTENSION
 
 DEFAULT_IMAGE_HEIGHT: int = 720
 DEFAULT_IMAGE_WIDTH: int = 1280
 DEFAULT_IMAGE_CHANNELS: int = 3
-DEFAULT_IMAGE_SHAPE: tuple = (DEFAULT_IMAGE_HEIGHT, DEFAULT_IMAGE_WIDTH, DEFAULT_IMAGE_CHANNELS)
+DEFAULT_IMAGE_SHAPE: tuple = (
+    DEFAULT_IMAGE_HEIGHT,
+    DEFAULT_IMAGE_WIDTH,
+    DEFAULT_IMAGE_CHANNELS,
+)
 DEFAULT_CAMERA_INDEX: CameraIndexInt = CameraIndexInt(0)
 DEFAULT_CAMERA_ID: CameraIdString = "000"
 DEFAULT_CAMERA_NAME: CameraNameString = "Default Camera"
-DEFAULT_RESOLUTION: ImageResolution = ImageResolution(height=DEFAULT_IMAGE_HEIGHT, width=DEFAULT_IMAGE_WIDTH)
+DEFAULT_RESOLUTION: ImageResolution = ImageResolution(
+    height=DEFAULT_IMAGE_HEIGHT, width=DEFAULT_IMAGE_WIDTH
+)
 DEFAULT_EXPOSURE_MODE: str = ExposureModes.MANUAL.name
 DEFAULT_EXPOSURE: int = -7
 DEFAULT_FRAMERATE: float = -1.0  # Use camera default framerate
 DEFAULT_ROTATION: RotationTypes = RotationTypes.NO_ROTATION
-DEFAULT_CAPTURE_FOURCC: str = "MJPG"  # skellycam/system/diagnostics/run_cv2_video_capture_diagnostics.py
+DEFAULT_CAPTURE_FOURCC: str = (
+    "MJPG"  # skellycam/system/diagnostics/run_cv2_video_capture_diagnostics.py
+)
 DEFAULT_WRITER_FOURCC: str = "X264"  # Need set up our installer and whanot so we can us `X264` (or H264, if its easier to set up) skellycam/system/diagnostics/run_cv2_video_writer_diagnostics.py
 
 OV580_VENDOR_ID: int = 0x05A9
@@ -44,14 +54,13 @@ STEREO_CAMERA_ID_PATTERN = re.compile(r"^[0-9a-f]{4}[LR]$")
 def crop_ov580_lens(frame: np.ndarray, side: str) -> np.ndarray:
     width, height = OV580_LENS_SIZE
     x = OV580_LENS_X[side]
-    return frame[:height, x:x + width]
+    return frame[:height, x : x + width]
+
 
 class OrientationTypes(enum.Enum):
     LANDSCAPE = enum.auto()
     PORTRAIT = enum.auto()
     SQUARE = enum.auto()
-
-
 
 
 def get_video_file_type(fourcc_code: int) -> str:
@@ -79,14 +88,15 @@ class SettableCameraParameters(BaseModel):
 
 
 class CameraConfig(BaseModel):
-
     camera_id: CameraIdString = Field(
         default=DEFAULT_CAMERA_ID,
-        description="The ID of the camera. May be used for display purposes, must be unique.")
+        description="The ID of the camera. May be used for display purposes, must be unique.",
+    )
 
     camera_index: CameraIndexInt = Field(
         default=DEFAULT_CAMERA_INDEX,
-        description="The index of the camera in the system. This is used to create the `cv2.VideoCapture` object. ")
+        description="The index of the camera in the system. This is used to create the `cv2.VideoCapture` object. ",
+    )
 
     camera_name: CameraNameString = Field(
         default=DEFAULT_CAMERA_NAME,
@@ -106,25 +116,30 @@ class CameraConfig(BaseModel):
     )
 
     # TODO - Handle options other than RGB
-    pixel_format: str = Field(default="RGB",
-                              description="How to interpret the color channels")
+    pixel_format: str = Field(
+        default="RGB", description="How to interpret the color channels"
+    )
 
-    exposure_mode: str = Field(default=DEFAULT_EXPOSURE_MODE,
-                               description="The exposure mode to use for the camera, "
-                                           "AUTO for device automatic exposure, "
-                                           "MANUAL to set the exposure manually, "
-                                           "or RECOMMENDED to use the find the setting "
-                                           "that puts mean pixel intensity at 128 (255/2).")
+    exposure_mode: str = Field(
+        default=DEFAULT_EXPOSURE_MODE,
+        description="The exposure mode to use for the camera, "
+        "AUTO for device automatic exposure, "
+        "MANUAL to set the exposure manually, "
+        "or RECOMMENDED to use the find the setting "
+        "that puts mean pixel intensity at 128 (255/2).",
+    )
     exposure: int = Field(
         default=DEFAULT_EXPOSURE,
         description="The exposure of the camera using the opencv convention (the number is the exposure time in ms, raised to the power of -2). "
-                    "https://www.kurokesu.com/main/2020/05/22/uvc-camera-exposure-timing-in-opencv/ "
-                    " (Hint! Set this as low as possible to avoid blur."
-                    " Mocap likes BRIGHT environments and FAST/LOW exposure settings!)",
+        "https://www.kurokesu.com/main/2020/05/22/uvc-camera-exposure-timing-in-opencv/ "
+        " (Hint! Set this as low as possible to avoid blur."
+        " Mocap likes BRIGHT environments and FAST/LOW exposure settings!)",
     )
 
-    framerate: float = Field(default=DEFAULT_FRAMERATE,
-                             description="The frame rate of the camera (in frames per second), default to `0` to use camera's default framerate and run frame loop as quick as it'll go. ")
+    framerate: float = Field(
+        default=DEFAULT_FRAMERATE,
+        description="The frame rate of the camera (in frames per second), default to `0` to use camera's default framerate and run frame loop as quick as it'll go. ",
+    )
 
     rotation: RotationTypes = Field(
         default=DEFAULT_ROTATION,
@@ -152,18 +167,26 @@ class CameraConfig(BaseModel):
         if self.stereo_side is None and STEREO_CAMERA_ID_PATTERN.match(self.camera_id):
             self.stereo_side = self.camera_id[-1]
         if self.stereo_side is not None:
-            self.resolution = ImageResolution(width=OV580_LENS_SIZE[0], height=OV580_LENS_SIZE[1])
+            self.resolution = ImageResolution(
+                width=OV580_LENS_SIZE[0], height=OV580_LENS_SIZE[1]
+            )
         return self
 
     @property
     def device_resolution(self) -> ImageResolution:
         if self.stereo_side is not None:
-            return ImageResolution(width=OV580_FRAME_SIZE[0], height=OV580_FRAME_SIZE[1])
+            return ImageResolution(
+                width=OV580_FRAME_SIZE[0], height=OV580_FRAME_SIZE[1]
+            )
         return self.resolution
 
     @property
     def device_fourcc(self) -> str:
-        return OV580_CAPTURE_FOURCC if self.stereo_side is not None else self.capture_fourcc
+        return (
+            OV580_CAPTURE_FOURCC
+            if self.stereo_side is not None
+            else self.capture_fourcc
+        )
 
     @property
     def orientation(self) -> OrientationTypes:
@@ -183,6 +206,7 @@ class CameraConfig(BaseModel):
         if self.orientation == OrientationTypes.PORTRAIT:
             return self.resolution.height
         return self.resolution.width
+
     @property
     def height(self) -> int:
         if self.orientation == OrientationTypes.PORTRAIT:
@@ -196,13 +220,21 @@ class CameraConfig(BaseModel):
             if self.color_channels == 1:
                 shape = self.resolution.width, self.resolution.height
             else:
-                shape = self.resolution.width, self.resolution.height, self.color_channels
+                shape = (
+                    self.resolution.width,
+                    self.resolution.height,
+                    self.color_channels,
+                )
         else:  # Landscape or Square
             if self.color_channels == 1:
                 shape = self.resolution.height, self.resolution.width
             else:
-                shape = self.resolution.height, self.resolution.width, self.color_channels
-        return  shape
+                shape = (
+                    self.resolution.height,
+                    self.resolution.width,
+                    self.color_channels,
+                )
+        return shape
 
     @property
     def video_image_shape(self) -> Tuple[int, int]:
@@ -214,13 +246,20 @@ class CameraConfig(BaseModel):
 
     @property
     def image_size_bytes(self) -> int:
-        return self.resolution.width * self.resolution.height * self.color_channels * BYTES_PER_MONO_PIXEL
+        return (
+            self.resolution.width
+            * self.resolution.height
+            * self.color_channels
+            * BYTES_PER_MONO_PIXEL
+        )
 
     @property
     def video_file_extension(self) -> str:
         ext = FOURCC_TO_EXTENSION.get(self.writer_fourcc)
         if ext is None:
-            raise ValueError(f"Unrecognized writer_fourcc '{self.writer_fourcc}' — not found in FOURCC_TO_EXTENSION")
+            raise ValueError(
+                f"Unrecognized writer_fourcc '{self.writer_fourcc}' — not found in FOURCC_TO_EXTENSION"
+            )
         return ext
 
     def to_settable_parameters(self) -> SettableCameraParameters:
@@ -237,10 +276,12 @@ class CameraConfig(BaseModel):
             exposure=self.exposure,
             resolution=self.resolution,
             framerate=self.framerate,
-            rotation=self.rotation
+            rotation=self.rotation,
         )
 
-    def accept_settable_parameters(self, settable_parameters: SettableCameraParameters) -> None:
+    def accept_settable_parameters(
+        self, settable_parameters: SettableCameraParameters
+    ) -> None:
         """
         Accepts a SettableCameraParameters object and updates the CameraConfig accordingly.
 
@@ -254,7 +295,9 @@ class CameraConfig(BaseModel):
         self.resolution = settable_parameters.resolution
         self.rotation = settable_parameters.rotation
 
-    def get_setting_differences(self, other: "CameraConfig") -> list[ParameterDifferencesModel]:
+    def get_setting_differences(
+        self, other: "CameraConfig"
+    ) -> list[ParameterDifferencesModel]:
         """
         Returns a list of ParameterDifferencesModel objects containing the differences between this CameraConfig and another, but only for the fields that can be set (as defined in SettableCameraParameters).
         """
@@ -265,11 +308,13 @@ class CameraConfig(BaseModel):
         for key, self_value in self_dict.items():
             other_value = other_dict.get(key)
             if self_value != other_value:
-                diffs.append(ParameterDifferencesModel(
-                    parameter_name=key,
-                    self_value=self_value,
-                    other_value=other_value
-                ))
+                diffs.append(
+                    ParameterDifferencesModel(
+                        parameter_name=key,
+                        self_value=self_value,
+                        other_value=other_value,
+                    )
+                )
 
         return diffs
 
@@ -313,8 +358,13 @@ class CameraConfig(BaseModel):
             elif isinstance(self_value, dict) and isinstance(other_value, dict):
                 for nested_key, nested_self_value in self_value.items():
                     nested_other_value = other_value.get(nested_key)
-                    if isinstance(nested_self_value, float) and isinstance(nested_other_value, float):
-                        if abs(nested_self_value - nested_other_value) > float_tolerance:
+                    if isinstance(nested_self_value, float) and isinstance(
+                        nested_other_value, float
+                    ):
+                        if (
+                            abs(nested_self_value - nested_other_value)
+                            > float_tolerance
+                        ):
                             return False
                     elif nested_self_value != nested_other_value:
                         return False
@@ -351,36 +401,55 @@ class CameraConfig(BaseModel):
             # Special handling for floating point values
             if isinstance(self_value, float) and isinstance(other_value, float):
                 if abs(self_value - other_value) > float_tolerance:
-                    diffs.append(ParameterDifferencesModel(
-                        parameter_name=key,
-                        self_value=self_value,
-                        other_value=other_value
-                    ))
+                    diffs.append(
+                        ParameterDifferencesModel(
+                            parameter_name=key,
+                            self_value=self_value,
+                            other_value=other_value,
+                        )
+                    )
             # For nested objects like resolution
             elif isinstance(self_value, dict) and isinstance(other_value, dict):
                 nested_diffs = []
                 for nested_key, nested_self_value in self_value.items():
                     nested_other_value = other_value.get(nested_key)
-                    if isinstance(nested_self_value, float) and isinstance(nested_other_value, float):
-                        if abs(nested_self_value - nested_other_value) > float_tolerance:
-                            nested_diffs.append((nested_key, nested_self_value, nested_other_value))
+                    if isinstance(nested_self_value, float) and isinstance(
+                        nested_other_value, float
+                    ):
+                        if (
+                            abs(nested_self_value - nested_other_value)
+                            > float_tolerance
+                        ):
+                            nested_diffs.append(
+                                (nested_key, nested_self_value, nested_other_value)
+                            )
                     elif nested_self_value != nested_other_value:
-                        nested_diffs.append((nested_key, nested_self_value, nested_other_value))
+                        nested_diffs.append(
+                            (nested_key, nested_self_value, nested_other_value)
+                        )
 
                 if nested_diffs:
-                    for nested_key, nested_self_value, nested_other_value in nested_diffs:
-                        diffs.append(ParameterDifferencesModel(
-                            parameter_name=f"{key}.{nested_key}",
-                            self_value=nested_self_value,
-                            other_value=nested_other_value
-                        ))
+                    for (
+                        nested_key,
+                        nested_self_value,
+                        nested_other_value,
+                    ) in nested_diffs:
+                        diffs.append(
+                            ParameterDifferencesModel(
+                                parameter_name=f"{key}.{nested_key}",
+                                self_value=nested_self_value,
+                                other_value=nested_other_value,
+                            )
+                        )
             # For all other types, use standard equality
             elif self_value != other_value:
-                diffs.append(ParameterDifferencesModel(
-                    parameter_name=key,
-                    self_value=self_value,
-                    other_value=other_value
-                ))
+                diffs.append(
+                    ParameterDifferencesModel(
+                        parameter_name=key,
+                        self_value=self_value,
+                        other_value=other_value,
+                    )
+                )
 
         return diffs
 
@@ -395,15 +464,13 @@ class CameraConfig(BaseModel):
         out_str += f"\t\timage_size: {self.image_size_bytes / 1024:.3f}KB\n"
         return out_str
 
-    @field_serializer('rotation')
+    @field_serializer("rotation")
     def serialize_rotation(self, rotation: RotationTypes) -> int:
         return int(rotation.value)
 
 
 def default_camera_configs_factory():
-    return {
-        "dummy": CameraConfig()
-    }
+    return {"dummy": CameraConfig()}
 
 
 CameraConfigs = dict[CameraIdString, CameraConfig]
@@ -412,18 +479,32 @@ CameraConfigs = dict[CameraIdString, CameraConfig]
 def validate_camera_configs(camera_configs: CameraConfigs) -> None:
     # Ensure camera_configs is a dictionary of CameraConfig instances
     if not isinstance(camera_configs, dict):
-        raise TypeError(f"camera_configs must be a dictionary, got {type(camera_configs)} instead.")
+        raise TypeError(
+            f"camera_configs must be a dictionary, got {type(camera_configs)} instead."
+        )
     for camera_id, config in camera_configs.items():
         if not isinstance(config, CameraConfig):
             raise TypeError(
-                f"Camera config for {camera_id} must be an instance of CameraConfig, got {type(config)} instead.")
+                f"Camera config for {camera_id} must be an instance of CameraConfig, got {type(config)} instead."
+            )
         if camera_id != config.camera_id:
-            raise ValueError(f"Camera ID mismatch: {camera_id} does not match config's camera_id {config.camera_id}.")
+            raise ValueError(
+                f"Camera ID mismatch: {camera_id} does not match config's camera_id {config.camera_id}."
+            )
 
     # Ensure camera indexes are unique, except for the L/R lenses of one stereo device
-    camera_indexes_by_camera = {config.camera_id: config.camera_index for config in camera_configs.values()}
+    camera_indexes_by_camera = {
+        config.camera_id: config.camera_index for config in camera_configs.values()
+    }
     stereo_sides_by_index: dict[CameraIndexInt, list[str]] = {}
     for config in camera_configs.values():
-        stereo_sides_by_index.setdefault(config.camera_index, []).append(str(config.stereo_side))
-    if any(len(sides) > 1 and sorted(sides) != ["L", "R"] for sides in stereo_sides_by_index.values()):
-        raise ValueError(f"Camera indexes must be unique across all camera configurations, received: {camera_indexes_by_camera}")
+        stereo_sides_by_index.setdefault(config.camera_index, []).append(
+            str(config.stereo_side)
+        )
+    if any(
+        len(sides) > 1 and sorted(sides) != ["L", "R"]
+        for sides in stereo_sides_by_index.values()
+    ):
+        raise ValueError(
+            f"Camera indexes must be unique across all camera configurations, received: {camera_indexes_by_camera}"
+        )

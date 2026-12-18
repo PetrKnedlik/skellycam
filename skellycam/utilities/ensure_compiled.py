@@ -13,6 +13,7 @@ and eliminating the file-locking race.
 compileall already skips files whose .pyc is newer than the .py source,
 so calling this on every startup is cheap (~50ms when nothing changed).
 """
+
 import compileall
 import logging
 import sys

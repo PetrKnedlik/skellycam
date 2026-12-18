@@ -24,8 +24,10 @@ def opencv_camera_worker_method(
 ) -> None:
     camera_ids = [config.camera_id for config in configs]
     logger.trace(f"Camera {camera_ids} worker started")
-    cameras = [LoopCamera(config=config, status=orchestrator.camera_statuses[config.camera_id])
-               for config in configs]
+    cameras = [
+        LoopCamera(config=config, status=orchestrator.camera_statuses[config.camera_id])
+        for config in configs
+    ]
     cv2_video_capture = None
 
     try:
@@ -63,7 +65,9 @@ def opencv_camera_worker_method(
         ipc.should_continue = False
         raise
     finally:
-        logger.debug(f"Releasing camera {camera_ids} `cv2.VideoCapture` and shutting down CameraProcess")
+        logger.debug(
+            f"Releasing camera {camera_ids} `cv2.VideoCapture` and shutting down CameraProcess"
+        )
         for camera in cameras:
             camera.status.signal_closing()
         ipc.should_continue = False

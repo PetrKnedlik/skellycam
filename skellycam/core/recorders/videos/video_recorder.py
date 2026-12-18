@@ -12,7 +12,11 @@ import cv2
 import numpy as np
 
 from skellycam.core.camera.config.camera_config import CameraConfig
-from skellycam.core.recorders.videos.fourcc_codec_helpers import FOURCC_TO_EXTENSION, PYAV_H264_FOURCC, resolve_writer_fourcc
+from skellycam.core.recorders.videos.fourcc_codec_helpers import (
+    FOURCC_TO_EXTENSION,
+    PYAV_H264_FOURCC,
+    resolve_writer_fourcc,
+)
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from skellycam.core.types.type_overloads import CameraIdString
 from skellycam.core.recorders.videos.pyav_video_writer import PyavVideoWriter
@@ -40,10 +44,10 @@ class VideoRecorder:
 
     @classmethod
     def create(
-            cls,
-            recording_info: RecordingInfo | None,
-            config: CameraConfig,
-            framerate: float | None = None,
+        cls,
+        recording_info: RecordingInfo | None,
+        config: CameraConfig,
+        framerate: float | None = None,
     ) -> "VideoRecorder":
         if recording_info is None:
             recording_info = RecordingInfo.create_temp()
@@ -63,9 +67,13 @@ class VideoRecorder:
         # Build the video file path using the working codec's extension
         ext = FOURCC_TO_EXTENSION.get(working_fourcc, "avi")
         if not ext == config.video_file_extension:
-            logger.warning(f"Resolved codec ({working_fourcc} and extension ({ext})) do not match config defined codec ({config.writer_fourcc} and {config.video_file_extension}) — using resolved codec and extension")
+            logger.warning(
+                f"Resolved codec ({working_fourcc} and extension ({ext})) do not match config defined codec ({config.writer_fourcc} and {config.video_file_extension}) — using resolved codec and extension"
+            )
 
-        video_file_path = recording_info.video_file_path_from_camera_config(config=config, extension=ext)
+        video_file_path = recording_info.video_file_path_from_camera_config(
+            config=config, extension=ext
+        )
         Path(video_file_path).parent.mkdir(parents=True, exist_ok=True)
 
         logger.debug(

@@ -36,10 +36,14 @@ class SampleData:
             samples = np.array(samples)
 
         if not len(samples.shape) == 1:
-            raise ValueError(f"Sample list must be one-dimensional (for now) - received shape: {samples.shape}")
+            raise ValueError(
+                f"Sample list must be one-dimensional (for now) - received shape: {samples.shape}"
+            )
 
         if samples.shape[0] < 1:
-            raise ValueError(f"Sample list must have at least 1 sample - received shape: {samples.shape}")
+            raise ValueError(
+                f"Sample list must have at least 1 sample - received shape: {samples.shape}"
+            )
         return cls(data=samples)
 
     @property
@@ -54,15 +58,18 @@ class SampleData:
         """Check if the sample has at least the minimum required count."""
         return self.number_of_samples >= min_count
 
+
 @dataclass
 class CentralTendencyMeasures:
     mean: float
     median: float
 
     @classmethod
-    def from_samples(cls, samples: SampleData) -> 'CentralTendencyMeasures':
+    def from_samples(cls, samples: SampleData) -> "CentralTendencyMeasures":
         if not samples.has_min_samples(1):
-            raise ValueError("Cannot calculate central tendency measures with less than 1 sample")
+            raise ValueError(
+                "Cannot calculate central tendency measures with less than 1 sample"
+            )
         # Mean requires at least 1 sample
         mean = np.nanmean(samples.data) if samples.has_min_samples(1) else np.nan
 
@@ -81,6 +88,7 @@ class CentralTendencyMeasures:
             "median": self.median,
         }
 
+
 @dataclass
 class VariabilityMeasures:
     standard_deviation: float | None = None
@@ -90,10 +98,12 @@ class VariabilityMeasures:
     coefficient_of_variation: float | None = None
 
     @classmethod
-    def from_samples(cls, samples: SampleData) -> 'VariabilityMeasures':
+    def from_samples(cls, samples: SampleData) -> "VariabilityMeasures":
         # For a single sample, all variability measures should be zero
         if not samples.has_min_samples(1):
-            raise ValueError("Cannot calculate variability measures with less than 1 sample")
+            raise ValueError(
+                "Cannot calculate variability measures with less than 1 sample"
+            )
         if samples.number_of_samples == 1:
             return cls(
                 standard_deviation=0.0,
@@ -117,7 +127,9 @@ class VariabilityMeasures:
         # Interquartile range requires at least 4 samples for meaningful quartiles
         iqr = np.nan
         if samples.has_min_samples(4):
-            iqr = np.nanpercentile(samples.data, 75) - np.nanpercentile(samples.data, 25)
+            iqr = np.nanpercentile(samples.data, 75) - np.nanpercentile(
+                samples.data, 25
+            )
 
         # Confidence interval requires at least 3 samples for meaningful estimation
         ci_95 = np.nan
@@ -137,6 +149,7 @@ class VariabilityMeasures:
             confidence_interval_95=ci_95,
             coefficient_of_variation=cv,
         )
+
     def model_dump(self, **kwargs) -> dict:
         """Dump the model data as a dictionary."""
         return {
@@ -147,26 +160,24 @@ class VariabilityMeasures:
             "coefficient_of_variation": self.coefficient_of_variation,
         }
 
+
 @dataclass
 class DescriptiveStatistics:
     sample_data: SampleData
     name: str = ""
     units: str = ""
 
-
     @classmethod
-    def from_samples(cls, samples: SamplesType, name: str = "", units: str = "") -> 'DescriptiveStatistics':
+    def from_samples(
+        cls, samples: SamplesType, name: str = "", units: str = ""
+    ) -> "DescriptiveStatistics":
         # throw error on empty samples
         if isinstance(samples, list) and len(samples) == 0:
             raise ValueError("Sample list cannot be empty")
         if isinstance(samples, np.ndarray) and samples.size == 0:
             raise ValueError("Sample array cannot be empty")
 
-        return cls(
-            name=name,
-            units=units,
-            sample_data=SampleData.from_samples(samples)
-        )
+        return cls(name=name, units=units, sample_data=SampleData.from_samples(samples))
 
     @cached_property
     def max(self) -> float:
@@ -215,7 +226,11 @@ class DescriptiveStatistics:
 
     @cached_property
     def median(self) -> float:
-        return self.measures_of_central_tendency.median if self.sample_data.has_min_samples(1) else np.nan
+        return (
+            self.measures_of_central_tendency.median
+            if self.sample_data.has_min_samples(1)
+            else np.nan
+        )
 
     @cached_property
     def max_index(self) -> int:
@@ -250,6 +265,7 @@ class DescriptiveStatistics:
     @cached_property
     def coefficient_of_variation(self) -> float:
         return self.measures_of_variability.coefficient_of_variation
+
     def __str__(self) -> str:
         # Helper function to format values properly
         def format_value(value):
@@ -272,6 +288,7 @@ class DescriptiveStatistics:
             f"\tInterquartile Range: {format_value(self.interquartile_range)}\n"
             f"\t95% Confidence Interval: {format_value(self.confidence_interval_95)}\n"
         )
+
     def model_dump(self, **kwargs) -> dict:
         """Dump the model data as a dictionary."""
         return {
@@ -286,16 +303,17 @@ class DescriptiveStatistics:
         }
 
 
-
-
 if __name__ == "__main__":
     dummy_data = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
-    stats = DescriptiveStatistics.from_samples(samples=dummy_data, name="Test Data", units="units")
+    stats = DescriptiveStatistics.from_samples(
+        samples=dummy_data, name="Test Data", units="units"
+    )
     print(stats)
 
     dummy_too_few_data = [1.0, 2.0]
-    too_few_stats = DescriptiveStatistics.from_samples(samples=dummy_too_few_data, name="Test Data (too few samples)",
-                                                       units="units")
+    too_few_stats = DescriptiveStatistics.from_samples(
+        samples=dummy_too_few_data, name="Test Data (too few samples)", units="units"
+    )
     print(too_few_stats)
 
-    print(stats.model_dump(exclude={'sample_data'}, indent=4))
+    print(stats.model_dump(exclude={"sample_data"}, indent=4))

@@ -4,6 +4,7 @@ Shared test fixtures for the skellycam test suite.
 Builds a lightweight FastAPI app with the same routes as the real app
 but WITHOUT the heavy lifespan (bytecode compilation, logging setup, etc).
 """
+
 import multiprocessing
 from unittest.mock import MagicMock, patch, AsyncMock
 
@@ -20,6 +21,7 @@ from skellycam.api.routers import SKELLYCAM_ROUTERS
 # ---------------------------------------------------------------------------
 # Core mocks
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture()
 def mock_global_kill_flag():
@@ -48,6 +50,7 @@ def mock_camera_group_manager():
     mgr.create_or_update_camera_group = AsyncMock()
     mgr.create_and_start_camera_group = AsyncMock()
     mgr.start_recording_all_groups = AsyncMock()
+
     def _mock_stats_recarray(mean=30.0):
         m = MagicMock()
         m.median_value = mean
@@ -69,7 +72,9 @@ def mock_camera_group_manager():
     mock_timestamp_stats.frame_duration_stats = _mock_stats_recarray(33.3)
     mock_timestamp_stats.inter_camera_grab_range_ms = _mock_stats_recarray(2.0)
 
-    mgr.stop_recording_all_groups = AsyncMock(return_value=[(mock_recording_info, mock_timestamp_stats)])
+    mgr.stop_recording_all_groups = AsyncMock(
+        return_value=[(mock_recording_info, mock_timestamp_stats)]
+    )
     mgr.close_all_camera_groups = AsyncMock()
     mgr.pause_unpause_all_groups = AsyncMock()
     mgr.pause_all_groups = AsyncMock()
@@ -87,6 +92,7 @@ def mock_camera_group_manager():
 # FastAPI app + TestClient (lightweight — no lifespan)
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture()
 def app(mock_global_kill_flag, mock_worker_registry, mock_camera_group_manager):
     """
@@ -95,15 +101,19 @@ def app(mock_global_kill_flag, mock_worker_registry, mock_camera_group_manager):
     Patches `get_or_create_camera_group_manager` at every import site
     so all endpoints use the mock.
     """
-    with patch(
-        "skellycam.api.http.cameras.camera_router.get_or_create_camera_group_manager",
-        return_value=mock_camera_group_manager,
-    ), patch(
-        "skellycam.api.websocket.websocket_server.get_or_create_camera_group_manager",
-        return_value=mock_camera_group_manager,
-    ), patch(
-        "skellycam.api.websocket.websocket_server.WebsocketServer._logs_relay",
-        new_callable=AsyncMock,
+    with (
+        patch(
+            "skellycam.api.http.cameras.camera_router.get_or_create_camera_group_manager",
+            return_value=mock_camera_group_manager,
+        ),
+        patch(
+            "skellycam.api.websocket.websocket_server.get_or_create_camera_group_manager",
+            return_value=mock_camera_group_manager,
+        ),
+        patch(
+            "skellycam.api.websocket.websocket_server.WebsocketServer._logs_relay",
+            new_callable=AsyncMock,
+        ),
     ):
         test_app = FastAPI()
         test_app.state.global_kill_flag = mock_global_kill_flag

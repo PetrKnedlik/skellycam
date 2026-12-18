@@ -10,20 +10,28 @@ LOGS_INFO_AND_SETTINGS_FOLDER_NAME = "logs_info_and_settings"
 LOG_FILE_FOLDER_NAME = "logs"
 
 # Emoji strings
-RED_X_EMOJI_STRING = "\U0000274C"
-DIZZY_EMOJI_STRING = "\U0001F4AB"
+RED_X_EMOJI_STRING = "\U0000274c"
+DIZZY_EMOJI_STRING = "\U0001f4ab"
 SPARKLES_EMOJI_STRING = "\U00002728"
-MAGNIFYING_GLASS_EMOJI_STRING = "\U0001F50D"
-CAMERA_WITH_FLASH_EMOJI_STRING = "\U0001F4F8"
-HAMMER_AND_WRENCH_EMOJI_STRING = "\U0001F6E0"
-CLOCKWISE_VERTICAL_ARROWS_EMOJI_STRING = "\U0001F503"
+MAGNIFYING_GLASS_EMOJI_STRING = "\U0001f50d"
+CAMERA_WITH_FLASH_EMOJI_STRING = "\U0001f4f8"
+HAMMER_AND_WRENCH_EMOJI_STRING = "\U0001f6e0"
+CLOCKWISE_VERTICAL_ARROWS_EMOJI_STRING = "\U0001f503"
 
 SESSION_START_TIME_FORMAT_STRING = "ISO6201 format timestamp with GMT offset in hours"
 
 SKELLYCAM_SVG_PATH = str(
-    Path(__file__).parent.parent.parent / "shared" / "skellycam-logo" / "skellycam-logo.svg")
+    Path(__file__).parent.parent.parent
+    / "shared"
+    / "skellycam-logo"
+    / "skellycam-logo.svg"
+)
 SKELLYCAM_FAVICON_ICO_PATH = str(
-    Path(__file__).parent.parent.parent / "shared" / "skellycam-logo" / "skellycam-favicon.ico")
+    Path(__file__).parent.parent.parent
+    / "shared"
+    / "skellycam-logo"
+    / "skellycam-favicon.ico"
+)
 
 
 def os_independent_home_dir() -> str:
@@ -39,12 +47,18 @@ def get_default_skellycam_recordings_path() -> str:
 
 
 def get_default_recording_folder_path(tag: str = "") -> str:
-    return str(Path(get_default_skellycam_base_folder_path()) / "recordings" / default_recording_name(string_tag=tag))
+    return str(
+        Path(get_default_skellycam_base_folder_path())
+        / "recordings"
+        / default_recording_name(string_tag=tag)
+    )
 
 
 def get_log_file_path() -> str:
     log_folder_path = (
-            Path(get_default_skellycam_base_folder_path()) / LOGS_INFO_AND_SETTINGS_FOLDER_NAME / LOG_FILE_FOLDER_NAME
+        Path(get_default_skellycam_base_folder_path())
+        / LOGS_INFO_AND_SETTINGS_FOLDER_NAME
+        / LOG_FILE_FOLDER_NAME
     )
     log_folder_path.mkdir(exist_ok=True, parents=True)
     log_file_path = log_folder_path / create_log_file_name()
@@ -61,7 +75,9 @@ def create_log_file_name() -> str:
     return "log_" + get_iso6201_time_string() + ".log"
 
 
-def get_iso6201_time_string(timespec: str = "milliseconds", make_filename_friendly: bool = True) -> str:
+def get_iso6201_time_string(
+    timespec: str = "milliseconds", make_filename_friendly: bool = True
+) -> str:
     iso6201_timestamp = datetime.now().isoformat(timespec=timespec)
     gmt_offset_string = f"_gmt{get_gmt_offset_string()}"
     iso6201_timestamp_w_gmt = iso6201_timestamp + gmt_offset_string

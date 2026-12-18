@@ -10,20 +10,25 @@ CameraGroupIdString = str
 CameraNameString = str
 SharedMemoryName = str
 CameraIndexInt = int
-CameraBackendInt = int  # OpenCV backend ID, e.g., cv2.CAP_ANY, cv2.CAP_MSMF, cv2.CAP_DSHOW, etc.
+CameraBackendInt = (
+    int  # OpenCV backend ID, e.g., cv2.CAP_ANY, cv2.CAP_MSMF, cv2.CAP_DSHOW, etc.
+)
 CameraBackendNameString = str  # Name of the backend, e.g., "MSMF", "DShow", etc.
 CameraVendorIdInt = int  # Vendor ID of the camera, e.g., 0x046D for Logitech
 CameraProductIdInt = int  # Product ID of the camera, e.g., 0x0825 for Logitech C920
-CameraDevicePathString = str  # Path to the camera device, e.g., "/dev/video0" on Linux or "COM3" on Windows
+CameraDevicePathString = (
+    str  # Path to the camera device, e.g., "/dev/video0" on Linux or "COM3" on Windows
+)
 FrameNumberInt = int | np.integer
-MultiframeTimestampFloat = float | np.floating  # Mean timestamp of a multiframe (converted to milliseconds)
+MultiframeTimestampFloat = (
+    float | np.floating
+)  # Mean timestamp of a multiframe (converted to milliseconds)
 Base64JPEGImage = str  # Base64 encoded JPEG image
 RecordingManagerIdString = str
 
 
 TopicSubscriptionQueue = multiprocessing.queues.Queue
 TopicPublicationQueue = multiprocessing.queues.Queue
-
 
 
 WorkerType = threading.Thread | multiprocessing.Process

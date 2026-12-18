@@ -8,7 +8,9 @@ import pytest
 
 from skellycam.core.camera.config.camera_config import CameraConfig
 from skellycam.core.camera.opencv import opencv_camera_loop as loop_module
-from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import LoopCamera
+from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import (
+    LoopCamera,
+)
 from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
 from skellycam.core.camera_group.camera_status import CameraStatus
@@ -16,7 +18,9 @@ from skellycam.core.ipc.pubsub.pubsub_manager import PubSubTopicManager
 from skellycam.core.types.type_overloads import TopicSubscriptionQueue
 
 
-def test_lost_camera_stops_its_group_not_the_application(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lost_camera_stops_its_group_not_the_application(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(logging.Logger, "trace", logging.Logger.debug, raising=False)
     monkeypatch.setattr(loop_module, "camera_loop_update_checks", lambda **kwargs: None)
     monkeypatch.setattr(loop_module, "opencv_get_frame", lambda **kwargs: False)
@@ -35,7 +39,9 @@ def test_lost_camera_stops_its_group_not_the_application(monkeypatch: pytest.Mon
     orchestrator.should_grab_by_id.return_value = True
     capture = Mock(spec=cv2.VideoCapture)
     capture.isOpened.return_value = True
-    camera = LoopCamera(config=CameraConfig(camera_id="0001", camera_index=0), status=CameraStatus())
+    camera = LoopCamera(
+        config=CameraConfig(camera_id="0001", camera_index=0), status=CameraStatus()
+    )
 
     with pytest.raises(RuntimeError, match="failed to capture a frame"):
         loop_module.run_opencv_camera_loop(

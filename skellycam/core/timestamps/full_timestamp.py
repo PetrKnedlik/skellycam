@@ -80,7 +80,9 @@ class FullTimestamp(BaseModel):
         # Convert perf_counter_ns to seconds and add to the base UTC timestamp
         base_utc_timestamp = utc_to_perf_mapping.utc_time_ns / 1e9
         perf_counter_seconds = utc_to_perf_mapping.perf_counter_ns / 1e9
-        datetime_reference = datetime.fromtimestamp(base_utc_timestamp + perf_counter_seconds)
+        datetime_reference = datetime.fromtimestamp(
+            base_utc_timestamp + perf_counter_seconds
+        )
 
         return cls.from_datetime(
             datetime_reference,
@@ -128,8 +130,7 @@ if __name__ == "__main__":
     print(
         FullTimestamp.from_timebase_mapping(
             TimebaseMapping(
-                perf_counter_ns=time.perf_counter_ns(),
-                utc_ns=time.time_ns()
+                perf_counter_ns=time.perf_counter_ns(), utc_ns=time.time_ns()
             )
         ).model_dump(),
         indent=4,

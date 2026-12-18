@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 health_router = APIRouter()
 
 
-@health_router.get("/health", summary="Health check", tags=['App'])
+@health_router.get("/health", summary="Health check", tags=["App"])
 def healthcheck_endpoint() -> dict:
     """Report that the server is alive and which OS process it is running as.
 

@@ -1,4 +1,5 @@
 """Tests for WebSocket server-side framerate calculation and performance data extraction."""
+
 import numpy as np
 import pytest
 
@@ -16,6 +17,7 @@ from skellycam.core.types.frame_dtype_factories import create_frame_dtype
 # ---------------------------------------------------------------------------
 # ServerFramerateCalculator
 # ---------------------------------------------------------------------------
+
 
 class TestServerFramerateCalculator:
     def test_no_data_returns_none(self) -> None:
@@ -78,6 +80,7 @@ class TestServerFramerateCalculator:
 # Performance Data Extraction helpers
 # ---------------------------------------------------------------------------
 
+
 class TestPerformanceDataHelpers:
     def test_ns_to_ms(self) -> None:
         assert _ns_to_ms(1_000_000) == pytest.approx(1.0)
@@ -91,6 +94,7 @@ class TestPerformanceDataHelpers:
 # ---------------------------------------------------------------------------
 # Performance Data Extraction
 # ---------------------------------------------------------------------------
+
 
 class TestExtractPerformanceData:
     @staticmethod
@@ -149,8 +153,12 @@ class TestExtractPerformanceData:
 
     def test_multi_camera_sync_metrics(self) -> None:
         # Two cameras with slightly different grab timestamps
-        frame0 = self._make_fake_frame("cam0", 0, frame_number=10, base_ts_ns=100_000_000)
-        frame1 = self._make_fake_frame("cam1", 1, frame_number=10, base_ts_ns=100_500_000)
+        frame0 = self._make_fake_frame(
+            "cam0", 0, frame_number=10, base_ts_ns=100_000_000
+        )
+        frame1 = self._make_fake_frame(
+            "cam1", 1, frame_number=10, base_ts_ns=100_500_000
+        )
 
         result = extract_performance_data_from_frames(
             latest_frames={"cam0": frame0, "cam1": frame1},

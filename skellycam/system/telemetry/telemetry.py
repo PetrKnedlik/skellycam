@@ -17,7 +17,10 @@ from pathlib import Path
 import psutil
 
 import skellycam
-from skellycam.system.telemetry.build_info import SKELLYPINGS_SECRET, SKELLYPINGS_SERVER_URL
+from skellycam.system.telemetry.build_info import (
+    SKELLYPINGS_SECRET,
+    SKELLYPINGS_SERVER_URL,
+)
 from skellycam.system.default_paths import get_default_skellycam_base_folder_path
 from skellycam.system.telemetry.telemetry_config import read_telemetry_enabled
 from skellypings import TelemetryClient
@@ -42,7 +45,7 @@ def _collect_system_specs() -> dict[str, object]:
         "python_version": platform.python_version(),
         "cpu_count_physical": psutil.cpu_count(logical=False),
         "cpu_count_logical": psutil.cpu_count(logical=True),
-        "ram_total_gb": round(mem.total / (1024 ** 3), 1),
+        "ram_total_gb": round(mem.total / (1024**3), 1),
     }
 
 
@@ -54,7 +57,11 @@ def initialize_telemetry() -> None:
         logger.info("Skellypings telemetry is disabled by user preference")
         return
 
-    secret_status: str = "CONFIGURED" if SKELLYPINGS_SECRET != "not-configured" else "NOT CONFIGURED (events will be unverified)"
+    secret_status: str = (
+        "CONFIGURED"
+        if SKELLYPINGS_SECRET != "not-configured"
+        else "NOT CONFIGURED (events will be unverified)"
+    )
     logger.info(
         "Skellypings telemetry initializing: server_url=%s, secret=%s, app_version=%s",
         SKELLYPINGS_SERVER_URL,
@@ -96,5 +103,7 @@ def shutdown_telemetry() -> None:
 def track_event(event_type: str, payload: dict[str, object] | None = None) -> None:
     """Track a skellypings telemetry event. No-op if telemetry is disabled."""
     if _client is not None:
-        logger.info("Skellypings tracking event: type=%s, payload=%s", event_type, payload)
+        logger.info(
+            "Skellypings tracking event: type=%s, payload=%s", event_type, payload
+        )
         _client.track(event_type=event_type, payload=payload)

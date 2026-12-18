@@ -15,7 +15,9 @@ def test_deletes_recording_folder(tmp_path):
 def test_refuses_anything_but_one_folder_inside_the_directory(tmp_path, name):
     (tmp_path / "take" / "sub").mkdir(parents=True)
     with pytest.raises(ValueError):
-        RecordingInfo(recording_directory=str(tmp_path / "take"), recording_name=name).delete_recording_folder()
+        RecordingInfo(
+            recording_directory=str(tmp_path / "take"), recording_name=name
+        ).delete_recording_folder()
     assert (tmp_path / "take" / "sub").exists()
 
 

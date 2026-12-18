@@ -16,7 +16,9 @@ def add_middleware(app: FastAPI) -> None:
         start_time = time.perf_counter()
 
         try:
-            logger.api(f"Incoming API request from {request.client.host}: {request.method} {request.url}")
+            logger.api(
+                f"Incoming API request from {request.client.host}: {request.method} {request.url}"
+            )
             response: Response = await call_next(request)
             process_time = time.perf_counter() - start_time
 
@@ -48,14 +50,13 @@ def add_middleware(app: FastAPI) -> None:
                 f"Exception during request: {request.method} {request.url}\n"
                 f"  Error: {type(e).__name__}: {str(e)}\n"
                 f"  Process time: {process_time:.6f}s",
-                exc_info=True
+                exc_info=True,
             )
             raise
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
-            request: Request,
-            exc: RequestValidationError
+        request: Request, exc: RequestValidationError
     ) -> Response:
         """Handle validation errors (422) and log details"""
         from fastapi.responses import JSONResponse
@@ -63,7 +64,7 @@ def add_middleware(app: FastAPI) -> None:
         # Try to get the request body for logging
         try:
             body = await request.body()
-            body_str = body.decode('utf-8') if body else "empty"
+            body_str = body.decode("utf-8") if body else "empty"
         except Exception:
             body_str = "unable to read"
 
@@ -71,18 +72,16 @@ def add_middleware(app: FastAPI) -> None:
             f"Validation error (422): {request.method} {request.url}\n"
             f"  Errors: {json.dumps(exc.errors(), indent=2)}\n"
             f"  Request body: {body_str}",
-            exc_info=True
+            exc_info=True,
         )
 
         return JSONResponse(
-            status_code=422,
-            content={"detail": exc.errors(), "body": exc.body}
+            status_code=422, content={"detail": exc.errors(), "body": exc.body}
         )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(
-            request: Request,
-            exc: StarletteHTTPException
+        request: Request, exc: StarletteHTTPException
     ) -> Response:
         """Handle HTTP exceptions and log details"""
         from fastapi.responses import JSONResponse
@@ -90,11 +89,11 @@ def add_middleware(app: FastAPI) -> None:
         logger.error(
             f"HTTP {exc.status_code} error: {request.method} {request.url}\n"
             f"  Detail: {exc.detail}",
-            exc_info=True
+            exc_info=True,
         )
 
         return JSONResponse(
             status_code=exc.status_code,
             content={"detail": exc.detail},
-            headers=getattr(exc, "headers", None)
+            headers=getattr(exc, "headers", None),
         )

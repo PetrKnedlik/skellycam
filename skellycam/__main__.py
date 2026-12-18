@@ -25,7 +25,9 @@ async def main() -> None:
         loop = asyncio.get_event_loop()
         _default_handler = loop.get_exception_handler()
 
-        def _suppress_connection_reset(loop: asyncio.AbstractEventLoop, context: dict) -> None:
+        def _suppress_connection_reset(
+            loop: asyncio.AbstractEventLoop, context: dict
+        ) -> None:
             exception = context.get("exception")
             if isinstance(exception, ConnectionResetError):
                 return
@@ -98,7 +100,6 @@ def entry_point() -> None:
 
     LOG_LEVEL = LogLevels.TRACE
     configure_logging(level=LOG_LEVEL, log_file_path=get_log_file_path())
-
 
     multiprocessing.freeze_support()
     try:

@@ -23,24 +23,26 @@ def measure_time(chunk_size: int, data_size: int) -> float:
             data_size -= len(received_bytes)
     except (BrokenPipeError, ValueError) as e:
         print(f"Failed at chunk size {chunk_size}: {e}")
-        return float('inf')
+        return float("inf")
     process.join()
     end_time = time.perf_counter_ns()
     return (end_time - start_time) / 1e9
 
 
 def find_optimal_chunk_size(data_size: int) -> Tuple[int, float]:
-    best_time = float('inf')
+    best_time = float("inf")
     best_chunk_size = None
-    chunk_size = 2 ** 10  # Start with 1 KB
+    chunk_size = 2**10  # Start with 1 KB
 
     while chunk_size <= data_size:
         # print(f"Measuring time for to send {data_size/1024/1024} MB with chunk size {chunk_size/1024/1024} MB...")
         elapsed_time = measure_time(chunk_size, data_size)
 
-        if elapsed_time == float('inf'):  # Stop if pipe fails
+        if elapsed_time == float("inf"):  # Stop if pipe fails
             break
-        print(f"Chunk Size: {chunk_size / 1024 / 1024:.3} MB, Time: {elapsed_time:.3f} seconds")
+        print(
+            f"Chunk Size: {chunk_size / 1024 / 1024:.3} MB, Time: {elapsed_time:.3f} seconds"
+        )
         if elapsed_time < best_time:
             best_time = elapsed_time
             best_chunk_size = chunk_size
@@ -51,12 +53,15 @@ def find_optimal_chunk_size(data_size: int) -> Tuple[int, float]:
 
 if __name__ == "__main__":
     # 1 GB
-    data_size = 2 ** 30
+    data_size = 2**30
     print(
-        f"Measuring optimal chunk size to send {data_size / 1024 / 1024} MB through a multiprocessing.Pipe() connection...")
+        f"Measuring optimal chunk size to send {data_size / 1024 / 1024} MB through a multiprocessing.Pipe() connection..."
+    )
     optimal_chunk_size, optimal_time = find_optimal_chunk_size(data_size)
     if optimal_chunk_size:
-        print(f"\nOptimal Chunk Size: {optimal_chunk_size} bytes, Time: {optimal_time:.6f} seconds")
+        print(
+            f"\nOptimal Chunk Size: {optimal_chunk_size} bytes, Time: {optimal_time:.6f} seconds"
+        )
     else:
         print("\nNo optimal chunk size found. All attempts failed.")
 

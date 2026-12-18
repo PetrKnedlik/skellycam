@@ -1,6 +1,7 @@
 """
 Clean shutdown endpoint with proper async handling.
 """
+
 import logging
 import os
 import signal
@@ -16,12 +17,10 @@ shutdown_router = APIRouter(tags=["App"])
 
 
 @shutdown_router.get(
-    "/shutdown",
-    summary="Gracefully shutdown the server",
-    response_model=dict[str, str]
+    "/shutdown", summary="Gracefully shutdown the server", response_model=dict[str, str]
 )
 async def shutdown_server(
-        request: Request,
+    request: Request,
 ) -> JSONResponse:
     """
     Initiate graceful server shutdown.
@@ -42,7 +41,7 @@ async def shutdown_server(
     return JSONResponse(
         content={
             "status": "shutdown_initiated",
-            "message": "Server shutting down. Goodbye! 👋"
+            "message": "Server shutting down. Goodbye! 👋",
         },
-        status_code=200
+        status_code=200,
     )

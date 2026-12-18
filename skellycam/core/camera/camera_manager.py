@@ -26,7 +26,9 @@ class CameraManager:
 
     @property
     def unique_workers(self) -> list[CameraWorker]:
-        return list({id(worker): worker for worker in self.camera_workers.values()}.values())
+        return list(
+            {id(worker): worker for worker in self.camera_workers.values()}.values()
+        )
 
     @classmethod
     def create(
@@ -36,7 +38,9 @@ class CameraManager:
         worker_registry: WorkerRegistry,
         camera_configs: CameraConfigs,
     ) -> "CameraManager":
-        logger.info(f"Starting camera manager process with {len(camera_configs)} cameras")
+        logger.info(
+            f"Starting camera manager process with {len(camera_configs)} cameras"
+        )
 
         camera_statuses: dict[CameraIdString, CameraStatus] = {
             camera_id: CameraStatus() for camera_id in camera_configs.keys()
@@ -46,7 +50,9 @@ class CameraManager:
         # Both lenses of a stereo camera share one device index, so they share one worker
         configs_by_index: dict[int, list[CameraConfig]] = {}
         for camera_config in camera_configs.values():
-            configs_by_index.setdefault(camera_config.camera_index, []).append(camera_config)
+            configs_by_index.setdefault(camera_config.camera_index, []).append(
+                camera_config
+            )
 
         camera_workers: dict[CameraIdString, CameraWorker] = {}
         for configs in configs_by_index.values():

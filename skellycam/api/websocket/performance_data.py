@@ -6,6 +6,7 @@ Structured for direct ingestion into Perspective tables on the frontend:
   - camera_lifecycle_rows: one row per camera per frame (flat, for Perspective)
   - inter_camera_sync: one row per multi-frame (inter-camera synchronization)
 """
+
 import logging
 import time
 
@@ -15,6 +16,7 @@ from skellycam.api.websocket.websocket_message_types import WebsocketMessageType
 from skellycam.core.types.type_overloads import CameraIdString
 
 logger = logging.getLogger(__name__)
+
 
 # TODO - this prob should live somewhere else, but its working fine enough here
 def _ns_to_ms(ns: int | float) -> float:
@@ -72,15 +74,31 @@ def extract_performance_data_from_frames(
             "frame_number": frame_number,
             "camera_id": str(camera_id),
             "grab_duration_ms": round(_safe_duration_ms(pre_grab_ns, post_grab_ns), 4),
-            "idle_before_retrieve_ms": round(_safe_duration_ms(post_grab_ns, pre_retrieve_ns), 4),
-            "retrieve_duration_ms": round(_safe_duration_ms(pre_retrieve_ns, post_retrieve_ns), 4),
-            "idle_before_shm_copy_ms": round(_safe_duration_ms(post_retrieve_ns, pre_shm_ns), 4),
-            "shm_copy_duration_ms": round(_safe_duration_ms(pre_shm_ns, post_shm_ns), 4),
-            "idle_before_record_ms": round(_safe_duration_ms(post_shm_ns, pre_record_ns), 4),
-            "record_duration_ms": round(_safe_duration_ms(pre_record_ns, post_record_ns), 4),
-            "total_processing_ms": round(_safe_duration_ms(pre_grab_ns, post_record_ns), 4),
+            "idle_before_retrieve_ms": round(
+                _safe_duration_ms(post_grab_ns, pre_retrieve_ns), 4
+            ),
+            "retrieve_duration_ms": round(
+                _safe_duration_ms(pre_retrieve_ns, post_retrieve_ns), 4
+            ),
+            "idle_before_shm_copy_ms": round(
+                _safe_duration_ms(post_retrieve_ns, pre_shm_ns), 4
+            ),
+            "shm_copy_duration_ms": round(
+                _safe_duration_ms(pre_shm_ns, post_shm_ns), 4
+            ),
+            "idle_before_record_ms": round(
+                _safe_duration_ms(post_shm_ns, pre_record_ns), 4
+            ),
+            "record_duration_ms": round(
+                _safe_duration_ms(pre_record_ns, post_record_ns), 4
+            ),
+            "total_processing_ms": round(
+                _safe_duration_ms(pre_grab_ns, post_record_ns), 4
+            ),
             "total_idle_ms": round(_safe_duration_ms(initialized_ns, pre_grab_ns), 4),
-            "grab_timestamp_from_start_ms": round(_ns_to_ms(grab_mid_ns - session_start_perf_ns), 3),
+            "grab_timestamp_from_start_ms": round(
+                _ns_to_ms(grab_mid_ns - session_start_perf_ns), 3
+            ),
         }
         per_camera_rows.append(row)
 
@@ -93,7 +111,9 @@ def extract_performance_data_from_frames(
         grab_stddev_ms = round(_ns_to_ms(float(np.std(grab_arr))), 4)
 
     unique_frame_numbers = set(frame_numbers)
-    frame_number = frame_numbers[0] if len(unique_frame_numbers) == 1 else max(frame_numbers)
+    frame_number = (
+        frame_numbers[0] if len(unique_frame_numbers) == 1 else max(frame_numbers)
+    )
 
     return {
         "message_type": WebsocketMessageType.PERFORMANCE_DATA,

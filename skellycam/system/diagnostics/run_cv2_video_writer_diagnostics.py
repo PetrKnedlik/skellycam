@@ -7,45 +7,52 @@ import polars as pl
 
 
 def get_file_extension(fourcc: str) -> str:
-    if fourcc in ['XVID', 'MJPG']:
-        return 'avi'
-    elif fourcc in ['X264', 'H264']:
-        return 'mp4'
-    elif fourcc in ['MP4V']:
-        return 'mp4'
-    elif fourcc in ['VP80', 'VP90']:
-        return 'webm'
-    elif fourcc in ['WMV1', 'WMV2', 'WMV3']:
-        return 'wmv'
-    elif fourcc in ['DIVX']:
-        return 'avi'
-    elif fourcc in ['HEVC']:
-        return 'mp4'
-    elif fourcc in ['AVC1']:
-        return 'mp4'
-    elif fourcc in ['FLV1']:
-        return 'flv'
+    if fourcc in ["XVID", "MJPG"]:
+        return "avi"
+    elif fourcc in ["X264", "H264"]:
+        return "mp4"
+    elif fourcc in ["MP4V"]:
+        return "mp4"
+    elif fourcc in ["VP80", "VP90"]:
+        return "webm"
+    elif fourcc in ["WMV1", "WMV2", "WMV3"]:
+        return "wmv"
+    elif fourcc in ["DIVX"]:
+        return "avi"
+    elif fourcc in ["HEVC"]:
+        return "mp4"
+    elif fourcc in ["AVC1"]:
+        return "mp4"
+    elif fourcc in ["FLV1"]:
+        return "flv"
     else:
-        return 'avi'
+        return "avi"
 
 
-def measure_write_time(image_size: Tuple[int, int],
-                       fourcc: str,
-                       num_frames: int = 30,
-                       randomize: bool = True) -> List[float]:
+def measure_write_time(
+    image_size: Tuple[int, int],
+    fourcc: str,
+    num_frames: int = 30,
+    randomize: bool = True,
+) -> List[float]:
     width, height = image_size
     file_extension = get_file_extension(fourcc)
     if randomize:
-        filename = f'temp_video-{fourcc}-random.{file_extension}'
+        filename = f"temp_video-{fourcc}-random.{file_extension}"
     else:
-        filename = f'temp_video-{fourcc}-fixed.{file_extension}'
-    video_writer = cv2.VideoWriter(filename, cv2.VideoWriter.fourcc(*fourcc), 30, (width, height))
+        filename = f"temp_video-{fourcc}-fixed.{file_extension}"
+    video_writer = cv2.VideoWriter(
+        filename, cv2.VideoWriter.fourcc(*fourcc), 30, (width, height)
+    )
 
-    frame = (255 * np.random.rand(height, width, 3)).astype('uint8')
+    frame = (255 * np.random.rand(height, width, 3)).astype("uint8")
     times = []
 
     if randomize:
-        frames = [(255 * np.random.rand(height, width, 3)).astype('uint8') for _ in range(num_frames)]
+        frames = [
+            (255 * np.random.rand(height, width, 3)).astype("uint8")
+            for _ in range(num_frames)
+        ]
     else:
         frames = [frame] * num_frames
 
@@ -61,7 +68,9 @@ def measure_write_time(image_size: Tuple[int, int],
     return times
 
 
-def run_cv2_video_writer_diagnostics(image_sizes: List[Tuple[int, int]], fourcc_codes: List[str]):
+def run_cv2_video_writer_diagnostics(
+    image_sizes: List[Tuple[int, int]], fourcc_codes: List[str]
+):
     results = []
 
     for size in image_sizes:
@@ -71,11 +80,11 @@ def run_cv2_video_writer_diagnostics(image_sizes: List[Tuple[int, int]], fourcc_
                 mean_time = np.mean(times)
                 std_time = np.std(times)
                 outcome = {
-                    'FourCC': code,
-                    'Image Size': f"{size[0]}x{size[1]}",
-                    'Randomize': randomize,
-                    'Mean Frame Write Time (ms)': mean_time,
-                    'Std Dev Frame Write Time (ms)': std_time
+                    "FourCC": code,
+                    "Image Size": f"{size[0]}x{size[1]}",
+                    "Randomize": randomize,
+                    "Mean Frame Write Time (ms)": mean_time,
+                    "Std Dev Frame Write Time (ms)": std_time,
                 }
                 results.append(outcome)
                 print(outcome)
@@ -86,17 +95,21 @@ def run_cv2_video_writer_diagnostics(image_sizes: List[Tuple[int, int]], fourcc_
 
     summary_results = []
 
-    for (name,), group in df.group_by('FourCC', maintain_order=True):
-        group_mean = group['Mean Frame Write Time (ms)'].mean()
-        group_std = group['Mean Frame Write Time (ms)'].std()
-        summary_results.append({
-            'FourCC': name,
-            'Overall Mean Write Time (ms)': group_mean,
-            'Overall Std Dev Write Time (ms)': group_std
-        })
+    for (name,), group in df.group_by("FourCC", maintain_order=True):
+        group_mean = group["Mean Frame Write Time (ms)"].mean()
+        group_std = group["Mean Frame Write Time (ms)"].std()
+        summary_results.append(
+            {
+                "FourCC": name,
+                "Overall Mean Write Time (ms)": group_mean,
+                "Overall Std Dev Write Time (ms)": group_std,
+            }
+        )
         print(f"FourCC: {name}")
         print(group)
-        print(f"\nMean values for FourCC {name}:\n{group.select(['Mean Frame Write Time (ms)', 'Std Dev Frame Write Time (ms)']).mean()}")
+        print(
+            f"\nMean values for FourCC {name}:\n{group.select(['Mean Frame Write Time (ms)', 'Std Dev Frame Write Time (ms)']).mean()}"
+        )
         print("\n")
 
     summary_df = pl.DataFrame(summary_results)
@@ -106,6 +119,17 @@ def run_cv2_video_writer_diagnostics(image_sizes: List[Tuple[int, int]], fourcc_
 
 if __name__ == "__main__":
     image_sizes = [(640, 480), (1280, 720), (1920, 1080)]
-    fourcc_codes = ['XVID', 'MJPG', 'X264', 'MP4V', 'H264', 'VP80', 'THEO', 'WMV1', 'WMV2', 'FLV1']
+    fourcc_codes = [
+        "XVID",
+        "MJPG",
+        "X264",
+        "MP4V",
+        "H264",
+        "VP80",
+        "THEO",
+        "WMV1",
+        "WMV2",
+        "FLV1",
+    ]
 
     run_cv2_video_writer_diagnostics(image_sizes, fourcc_codes)

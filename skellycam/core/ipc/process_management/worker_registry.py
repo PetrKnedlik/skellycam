@@ -84,10 +84,12 @@ class WorkerRegistry:
         """Watch for unexpected worker death or a set global kill flag, and trigger parent shutdown."""
         while not self._heartbeat_stop.is_set():
             for worker in self._workers:
-                if (worker.pid is not None
-                        and not worker.is_alive()
-                        and worker.exitcode not in (None, 0)
-                        and not worker._intentionally_terminated):
+                if (
+                    worker.pid is not None
+                    and not worker.is_alive()
+                    and worker.exitcode not in (None, 0)
+                    and not worker._intentionally_terminated
+                ):
                     if worker._shutdown_flag is not self._global_kill_flag:
                         logger.error(
                             f"Worker {worker.name} (PID: {worker.pid}) died with "

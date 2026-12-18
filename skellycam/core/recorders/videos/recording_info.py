@@ -9,8 +9,12 @@ from pydantic import BaseModel, Field
 from skellycam.core.camera.config.camera_config import CameraConfigs, CameraConfig
 from skellycam.core.recorders.videos.parse_video_filename import ParsedVideoFilename
 from skellycam.core.timestamps.full_timestamp import FullTimestamp
-from skellycam.system.default_paths import get_default_recording_folder_path, CAMERA_TIMESTAMPS_FOLDER_NAME, \
-    TIMESTAMPS_FOLDER_NAME, SYNCHRONIZED_VIDEOS_FOLDER_NAME
+from skellycam.system.default_paths import (
+    get_default_recording_folder_path,
+    CAMERA_TIMESTAMPS_FOLDER_NAME,
+    TIMESTAMPS_FOLDER_NAME,
+    SYNCHRONIZED_VIDEOS_FOLDER_NAME,
+)
 from skellycam.core.camera.config.image_rotation_types import rotation_int_to_name
 
 logger = logging.getLogger(__name__)
@@ -25,24 +29,29 @@ class RecordingInfo(BaseModel):
     recording_start_timestamp: FullTimestamp = Field(default_factory=FullTimestamp.now)
 
     @classmethod
-    def create_temp(cls) -> 'RecordingInfo':
+    def create_temp(cls) -> "RecordingInfo":
         """
         Create a temporary RecordingInfo object with a unique UUID and the specified recording name.
         """
         recording_path = get_default_recording_folder_path(tag="temp")
         return cls(
             recording_name=str(Path(recording_path).name),
-            recording_directory=str(Path(recording_path).parent)
+            recording_directory=str(Path(recording_path).parent),
         )
 
     def delete_recording_folder(self) -> str | None:
         directory = Path(self.recording_directory).expanduser().resolve()
         path = (directory / self.recording_name).resolve()
         if path.parent != directory:
-            raise ValueError(f"Refusing to delete {path}: not a single folder inside {directory}")
+            raise ValueError(
+                f"Refusing to delete {path}: not a single folder inside {directory}"
+            )
         if not path.is_dir():
             return None
-        if any((child / SYNCHRONIZED_VIDEOS_FOLDER_NAME).is_dir() for child in path.iterdir()):
+        if any(
+            (child / SYNCHRONIZED_VIDEOS_FOLDER_NAME).is_dir()
+            for child in path.iterdir()
+        ):
             raise ValueError(f"Refusing to delete {path}: it holds other recordings")
         shutil.rmtree(path)
         return str(path)
@@ -90,15 +99,23 @@ class RecordingInfo(BaseModel):
     def save_to_file(self, camera_configs: CameraConfigs):
         logger.debug(f"Saving recording info to [{self.recording_info_path}]")
         recording_info_dict = self.model_dump()
-        recording_info_dict["camera_configs"] = {camera_id: config.model_dump() for camera_id, config in
-                                                 camera_configs.items()}
+        recording_info_dict["camera_configs"] = {
+            camera_id: config.model_dump()
+            for camera_id, config in camera_configs.items()
+        }
         for camera_id, config in recording_info_dict["camera_configs"].items():
-            recording_info_dict["camera_configs"][camera_id]["rotation"] = rotation_int_to_name(recording_info_dict["camera_configs"][camera_id]["rotation"])
+            recording_info_dict["camera_configs"][camera_id]["rotation"] = (
+                rotation_int_to_name(
+                    recording_info_dict["camera_configs"][camera_id]["rotation"]
+                )
+            )
 
         with open(self.recording_info_path, "w") as f:
             f.write(json.dumps(recording_info_dict, indent=4))
 
-    def video_file_path_from_camera_config(self, config: CameraConfig, extension: str | None = None) -> str:
+    def video_file_path_from_camera_config(
+        self, config: CameraConfig, extension: str | None = None
+    ) -> str:
         ext = (extension or config.video_file_extension).lstrip(".")
         parsed = ParsedVideoFilename.from_camera_config(
             recording_name=self.recording_name,
@@ -109,12 +126,17 @@ class RecordingInfo(BaseModel):
         existing = sorted(videos_dir.glob(f"{parsed.stem}.*"))
         if existing:
             if extension and Path(existing[-1]).suffix != f".{ext}":
-                logger.warning(f"Existing video file [{existing[-1]}] has different extension than expected [{ext}]")
+                logger.warning(
+                    f"Existing video file [{existing[-1]}] has different extension than expected [{ext}]"
+                )
             return str(existing[0])
         return str(videos_dir / parsed.filename)
 
     def camera_timestamps_file_path_from_camera_id(self, camera_id: str) -> str:
-        return str(Path(self.camera_timestamps_folder) / f"{self.recording_name}.camera{camera_id}.timestamps.csv")
+        return str(
+            Path(self.camera_timestamps_folder)
+            / f"{self.recording_name}.camera{camera_id}.timestamps.csv"
+        )
 
     @property
     def audio_file_path(self) -> str:
@@ -122,7 +144,9 @@ class RecordingInfo(BaseModel):
 
     @property
     def audio_timestamps_path(self) -> str:
-        return str(Path(self.videos_folder) / f"{self.recording_name}.audio_timestamps.json")
+        return str(
+            Path(self.videos_folder) / f"{self.recording_name}.audio_timestamps.json"
+        )
 
     def __eq__(self, other):
         if not isinstance(other, RecordingInfo):

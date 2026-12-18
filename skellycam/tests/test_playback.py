@@ -1,4 +1,5 @@
 """Tests for the playback router endpoints."""
+
 from pathlib import Path
 from unittest.mock import patch
 
@@ -127,7 +128,9 @@ class TestStreamVideo:
             "skellycam.api.http.playback.playback_router.get_default_skellycam_recordings_path",
             return_value=_recordings_root(fake_recording),
         ):
-            response = client.get(f"/skellycam/playback/{rec_id}/videos/recording.camera0")
+            response = client.get(
+                f"/skellycam/playback/{rec_id}/videos/recording.camera0"
+            )
         assert response.status_code == 200
         assert response.headers["content-type"] == "video/mp4"
         assert len(response.content) == 1024
@@ -164,21 +167,27 @@ class TestTimestamps:
             "skellycam.api.http.playback.playback_router.get_default_skellycam_recordings_path",
             return_value=_recordings_root(fake_recording),
         ):
-            response = client.get(f"/skellycam/playback/{rec_id}/videos/camera0/timestamps")
+            response = client.get(
+                f"/skellycam/playback/{rec_id}/videos/camera0/timestamps"
+            )
         assert response.status_code == 200
         data = response.json()
         assert data["video_id"] == "camera0"
         assert data["row_count"] == 2
         assert "frame_number" in data["headers"]
 
-    def test_get_video_timestamps_not_found_returns_warning(self, client, fake_recording):
+    def test_get_video_timestamps_not_found_returns_warning(
+        self, client, fake_recording
+    ):
         """GET returns warning (not 404) for unknown video timestamps."""
         rec_id = _recording_id(fake_recording)
         with patch(
             "skellycam.api.http.playback.playback_router.get_default_skellycam_recordings_path",
             return_value=_recordings_root(fake_recording),
         ):
-            response = client.get(f"/skellycam/playback/{rec_id}/videos/nonexistent/timestamps")
+            response = client.get(
+                f"/skellycam/playback/{rec_id}/videos/nonexistent/timestamps"
+            )
         assert response.status_code == 200
         data = response.json()
         assert "warning" in data

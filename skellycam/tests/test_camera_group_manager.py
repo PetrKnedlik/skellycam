@@ -1,4 +1,5 @@
 """Tests for CameraGroupManager logic (without real cameras)."""
+
 import multiprocessing
 from unittest.mock import MagicMock, patch
 
@@ -62,6 +63,7 @@ class TestSingletonFactory:
             None,
         ):
             from fastapi import FastAPI
+
             app = FastAPI()
             app.state.global_kill_flag = kill_flag
             app.state.worker_registry = worker_registry

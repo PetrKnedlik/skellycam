@@ -15,12 +15,9 @@ class ImageResolution(BaseModel):
         height, width = tuple_str.replace("(", "").replace(")", "").split(delimiter)
         return cls(height=int(height), width=int(width))
 
-
     @property
     def aspect_ratio(self) -> float:
         return self.width / self.height
-
-
 
     @property
     def as_tuple(self) -> tuple:
@@ -47,4 +44,3 @@ class ImageResolution(BaseModel):
 
     def __str__(self) -> str:
         return f"({self.height}x{self.width})"
-

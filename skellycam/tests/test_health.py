@@ -1,4 +1,5 @@
 """Tests for the health and root endpoints."""
+
 import pytest
 from skellycam import __package_name__
 

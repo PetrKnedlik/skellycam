@@ -6,7 +6,9 @@ from string import Template
 import numpy as np
 from tabulate import tabulate
 
-from skellycam.core.timestamps.numpy_timestamps.calculate_timestamps_numpy import calculate_statistics
+from skellycam.core.timestamps.numpy_timestamps.calculate_timestamps_numpy import (
+    calculate_statistics,
+)
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from skellycam.core.types.numpy_record_dtypes import MULTI_FRAME_TIMESTAMP_CSV_ROW
 
@@ -77,7 +79,9 @@ class RecordingTimestampsStats:
             recording_info=recording_info,
             number_of_cameras=number_of_cameras,
             number_of_frames=multiframe_rows.shape[0],
-            total_duration_sec=multiframe_rows[-1]["timestamp.from_recording_start.sec"],
+            total_duration_sec=multiframe_rows[-1][
+                "timestamp.from_recording_start.sec"
+            ],
             framerate_stats=calculate_statistics(
                 data=multiframe_rows["from_previous.framerate.hz"], axis=0
             ),
@@ -88,7 +92,8 @@ class RecordingTimestampsStats:
                 data=multiframe_rows["inter_camera.frame_grab_range.ms"], axis=0
             ),
             idle_before_frame_grab_ms=calculate_statistics(
-                data=multiframe_rows["duration.idle_before_frame_grab.ms.median"], axis=0
+                data=multiframe_rows["duration.idle_before_frame_grab.ms.median"],
+                axis=0,
             ),
             during_frame_grab_ms=calculate_statistics(
                 data=multiframe_rows["duration.during_frame_grab.ms.median"], axis=0
@@ -100,14 +105,18 @@ class RecordingTimestampsStats:
                 data=multiframe_rows["duration.during_frame_retrieve.ms.median"], axis=0
             ),
             idle_before_copy_to_camera_shm_ms=calculate_statistics(
-                data=multiframe_rows["duration.idle_before_copy_to_camera_shm.ms.median"],
+                data=multiframe_rows[
+                    "duration.idle_before_copy_to_camera_shm.ms.median"
+                ],
                 axis=0,
             ),
             during_copy_to_camera_shm_ms=calculate_statistics(
-                data=multiframe_rows["duration.during_copy_to_camera_shm.ms.median"], axis=0
+                data=multiframe_rows["duration.during_copy_to_camera_shm.ms.median"],
+                axis=0,
             ),
             idle_before_frame_record_ms=calculate_statistics(
-                data=multiframe_rows["duration.idle_before_frame_record.ms.median"], axis=0
+                data=multiframe_rows["duration.idle_before_frame_record.ms.median"],
+                axis=0,
             ),
             during_frame_record_ms=calculate_statistics(
                 data=multiframe_rows["duration.during_frame_record.ms.median"], axis=0
@@ -120,7 +129,9 @@ class RecordingTimestampsStats:
             ),
         )
 
-    def to_json(self, exclude: set[str] | None = None, indent: int | None = None) -> str:
+    def to_json(
+        self, exclude: set[str] | None = None, indent: int | None = None
+    ) -> str:
         """Serialize to JSON, converting numpy recarrays to plain dicts."""
         exclude = exclude or set()
 
@@ -130,7 +141,9 @@ class RecordingTimestampsStats:
                 for field in dataclasses.fields(obj):
                     if field.name not in exclude:
                         value = getattr(obj, field.name)
-                        result[field.name.replace("_value", "")] = _to_serializable(value)
+                        result[field.name.replace("_value", "")] = _to_serializable(
+                            value
+                        )
                 return result
             elif isinstance(obj, np.ndarray) and obj.dtype.names:
                 # np.recarray (e.g. the per-metric stats produced by calculate_statistics)
@@ -213,10 +226,14 @@ class RecordingTimestampsStats:
                 if median_stage_total > 0
                 else 0
             )
-            rows.append(_format_stats_row(stage_name=stage_name, stats=stats, percentage=pct))
+            rows.append(
+                _format_stats_row(stage_name=stage_name, stats=stats, percentage=pct)
+            )
 
         # Separator
-        rows.append(["═" * 25, "═" * 12, "═" * 12, "═" * 12, "═" * 12, "═" * 12, "═" * 10])
+        rows.append(
+            ["═" * 25, "═" * 12, "═" * 12, "═" * 12, "═" * 12, "═" * 12, "═" * 10]
+        )
 
         # Totals
         total_processing = self.total_frame_processing_time_ms
