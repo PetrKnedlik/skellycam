@@ -1,4 +1,5 @@
 import logging
+from typing import cast
 
 import numpy as np
 import numpy.typing as npt
@@ -157,12 +158,12 @@ def calculate_statistics(data: npt.NDArray, axis: int) -> np.recarray:
 
 def vectorized_ns_to_ms(ns_array: npt.NDArray[np.number]) -> FloatArray:
     """Convert nanoseconds to milliseconds in a vectorized way."""
-    return ns_array / 1e6
+    return cast("FloatArray", ns_array / 1e6)
 
 
 def vectorized_ns_to_sec(ns_array: npt.NDArray[np.number]) -> FloatArray:
     """Convert nanoseconds to seconds in a vectorized way."""
-    return ns_array / 1e9
+    return cast("FloatArray", ns_array / 1e9)
 
 
 def vectorized_ms_to_sec(ms_array: npt.NDArray) -> npt.NDArray:

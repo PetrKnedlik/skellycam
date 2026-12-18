@@ -93,7 +93,8 @@ class VideoRecorder:
         return instance
 
     def record_frame(self, frame: np.recarray) -> np.ndarray:
-        if not self.video_writer.isOpened():
+        video_writer = self.video_writer
+        if video_writer is None or not video_writer.isOpened():
             raise RuntimeError("VideoWriter not open (before adding frame)!")
 
         self._validate_frame_number(frame)
@@ -107,11 +108,11 @@ class VideoRecorder:
         self._validate_image_shape(image)
 
         frame.frame_metadata.timestamps.pre_frame_record_ns[0] = time.perf_counter_ns()
-        self.video_writer.write(image)
+        video_writer.write(image)
         frame.frame_metadata.timestamps.post_frame_record_ns[0] = time.perf_counter_ns()
 
         self.previous_frame_number = frame.frame_metadata.frame_number[0]
-        if not self.video_writer.isOpened():
+        if not video_writer.isOpened():
             raise RuntimeError("VideoWriter not open (after adding frame)!")
         self.video_frame_metadata.append(copy(frame.frame_metadata))
         return frame.frame_metadata.frame_number

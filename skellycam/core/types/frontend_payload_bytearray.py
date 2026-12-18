@@ -235,4 +235,4 @@ def create_frontend_payload(
 
     frontend_bytes = _reusable_bytes_payload[:current_pos]
 
-    return frame_number, np.mean(frame_timestamps), frontend_bytes
+    return frame_number, np.mean(np.asarray(frame_timestamps)), frontend_bytes

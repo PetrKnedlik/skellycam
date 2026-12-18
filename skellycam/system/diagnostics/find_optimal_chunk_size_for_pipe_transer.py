@@ -1,12 +1,13 @@
 import multiprocessing
 import time
-from typing import Tuple
+from multiprocessing.connection import _ConnectionBase
+from typing import Optional, Tuple
 
 
-def worker(connection: multiprocessing.Pipe, data_size: int) -> None:
+def worker(connection: _ConnectionBase, data_size: int) -> None:
     data = bytearray(data_size)
     connection.send_bytes(data)
-    connection.shutdown()
+    connection.close()
 
 
 def measure_time(chunk_size: int, data_size: int) -> float:
@@ -29,7 +30,7 @@ def measure_time(chunk_size: int, data_size: int) -> float:
     return (end_time - start_time) / 1e9
 
 
-def find_optimal_chunk_size(data_size: int) -> Tuple[int, float]:
+def find_optimal_chunk_size(data_size: int) -> Tuple[Optional[int], float]:
     best_time = float("inf")
     best_chunk_size = None
     chunk_size = 2**10  # Start with 1 KB

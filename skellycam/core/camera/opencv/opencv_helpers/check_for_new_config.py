@@ -64,6 +64,10 @@ def check_for_new_config(
                     stereo_side=camera.config.stereo_side,
                 )
             # Update the slim per-frame camera info in the recarray
+            if camera.frame_rec_array is None:
+                raise RuntimeError(
+                    f"Camera {camera.config.camera_id} shared memory is not set up."
+                )
             camera.frame_rec_array.frame_metadata.camera_info[0] = (
                 camera.config.to_frame_camera_info()
             )

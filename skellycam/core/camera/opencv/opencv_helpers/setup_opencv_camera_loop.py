@@ -1,4 +1,3 @@
-import logging
 from dataclasses import dataclass
 
 import cv2
@@ -25,8 +24,9 @@ from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import (
 from skellycam.core.recorders.videos.video_recorder import VideoRecorder
 from skellycam.core.types.type_overloads import TopicSubscriptionQueue
 from skellycam.utilities.wait_functions import wait_10ms
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class CameraSetupFailedException(Exception):

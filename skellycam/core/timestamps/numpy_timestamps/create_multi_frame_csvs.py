@@ -31,6 +31,11 @@ def create_and_save_multiframe_csv(
             f"got {type(timestamps_rows_by_camera)} with dtype {timestamps_rows_by_camera.dtype}"
         )
 
+    camera_csv_field_names = CAMERA_TIMESTAMPS_CSV_ROW_DTYPE.names
+    multiframe_csv_field_names = MULTI_FRAME_TIMESTAMP_CSV_ROW.names
+    if camera_csv_field_names is None or multiframe_csv_field_names is None:
+        raise RuntimeError("Timestamp CSV dtypes must be structured dtypes")
+
     (number_of_cameras, number_of_frames) = timestamps_rows_by_camera.shape
     multiframe_csv_rows = np.recarray(
         number_of_frames, dtype=MULTI_FRAME_TIMESTAMP_CSV_ROW
@@ -91,7 +96,7 @@ def create_and_save_multiframe_csv(
     # Process statistical columns in batches by type
     timestamp_columns = [
         col
-        for col in CAMERA_TIMESTAMPS_CSV_ROW_DTYPE.names
+        for col in camera_csv_field_names
         if col.startswith(("frame.", "duration.", "total."))
     ]
 
@@ -141,7 +146,7 @@ def create_and_save_multiframe_csv(
         multiframe_csv_rows,
         delimiter=",",
         fmt="%s",
-        header=",".join(MULTI_FRAME_TIMESTAMP_CSV_ROW.names),
+        header=",".join(multiframe_csv_field_names),
         comments="",
     )
 

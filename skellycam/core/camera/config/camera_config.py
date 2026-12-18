@@ -1,6 +1,6 @@
 import enum
 import re
-from typing import Tuple, Self, Any, Literal
+from typing import Tuple, Self, Any, Literal, cast
 
 import cv2
 import numpy as np
@@ -81,7 +81,7 @@ class ParameterDifferencesModel(BaseModel):
 
 class SettableCameraParameters(BaseModel):
     exposure_mode: str
-    exposure: int | str
+    exposure: int
     resolution: ImageResolution
     framerate: float
     rotation: RotationTypes
@@ -161,11 +161,11 @@ class CameraConfig(BaseModel):
     )
 
     @model_validator(mode="after")
-    def validate(self) -> Self:
+    def validate_config(self) -> Self:
         if self.camera_name == DEFAULT_CAMERA_NAME:
             self.camera_name = f"Camera-{self.camera_id}"
         if self.stereo_side is None and STEREO_CAMERA_ID_PATTERN.match(self.camera_id):
-            self.stereo_side = self.camera_id[-1]
+            self.stereo_side = cast("StereoSide", self.camera_id[-1])
         if self.stereo_side is not None:
             self.resolution = ImageResolution(
                 width=OV580_LENS_SIZE[0], height=OV580_LENS_SIZE[1]
@@ -327,7 +327,7 @@ class CameraConfig(BaseModel):
         rec_arr.color_channels[0] = self.color_channels
         return rec_arr
 
-    def __eq__(self, other: "CameraConfig") -> bool:
+    def __eq__(self, other: object) -> bool:
         """
         Compare two CameraConfig objects with tolerance for floating point values.
 
@@ -341,6 +341,8 @@ class CameraConfig(BaseModel):
         bool
             True if the configs are equal (with tolerance for floating point values)
         """
+        if not isinstance(other, CameraConfig):
+            return False
         self_dict = self.model_dump()
         other_dict = other.model_dump()
 

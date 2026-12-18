@@ -56,7 +56,7 @@ class _FakeStereoCapture:
     def grab(self) -> bool:
         return True
 
-    def retrieve(self, image=None, flag=None):
+    def retrieve(self, image: np.ndarray, flag=None):
         image[:] = _synthetic_stereo_frame()
         return True, image
 
@@ -83,6 +83,7 @@ def test_detection_splits_ov580_and_keeps_normal_ids(
     )
 
     cameras = detect_cameras_devices.detect_available_cameras(backend_id=cv2.CAP_DSHOW)
+    assert infos[0].path is not None and infos[1].path is not None
 
     assert [(c.index, c.stereo_side) for c in cameras] == [
         (0, None),
@@ -174,7 +175,7 @@ def test_validation_accepts_only_a_stereo_pair_sharing_an_index() -> None:
 
 class _FakeSettingsCapture:
     def __init__(self) -> None:
-        self.props = {
+        self.props: dict[int, float] = {
             cv2.CAP_PROP_FRAME_WIDTH: OV580_FRAME_SIZE[0],
             cv2.CAP_PROP_FRAME_HEIGHT: OV580_FRAME_SIZE[1],
             cv2.CAP_PROP_EXPOSURE: -6,

@@ -91,7 +91,7 @@ def _check_pyav_libx264() -> bool:
     try:
         import av
 
-        av.codec.Codec("libx264", "w")
+        av.Codec("libx264", "w")
         return True
     except Exception:
         return False

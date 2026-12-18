@@ -61,8 +61,8 @@ class SampleData:
 
 @dataclass
 class CentralTendencyMeasures:
-    mean: float
-    median: float
+    mean: float | np.floating
+    median: float | np.floating
 
     @classmethod
     def from_samples(cls, samples: SampleData) -> "CentralTendencyMeasures":
@@ -91,11 +91,11 @@ class CentralTendencyMeasures:
 
 @dataclass
 class VariabilityMeasures:
-    standard_deviation: float | None = None
-    median_absolute_deviation: float | None = None
-    interquartile_range: float | None = None
-    confidence_interval_95: float | None = None
-    coefficient_of_variation: float | None = None
+    standard_deviation: float | np.floating | None = None
+    median_absolute_deviation: float | np.floating | None = None
+    interquartile_range: float | np.floating | None = None
+    confidence_interval_95: float | np.floating | None = None
+    coefficient_of_variation: float | np.floating | None = None
 
     @classmethod
     def from_samples(cls, samples: SampleData) -> "VariabilityMeasures":
@@ -221,11 +221,11 @@ class DescriptiveStatistics:
         return self.sample_data.data
 
     @cached_property
-    def mean(self) -> float:
+    def mean(self) -> float | np.floating:
         return self.measures_of_central_tendency.mean
 
     @cached_property
-    def median(self) -> float:
+    def median(self) -> float | np.floating:
         return (
             self.measures_of_central_tendency.median
             if self.sample_data.has_min_samples(1)
@@ -247,23 +247,23 @@ class DescriptiveStatistics:
         return int(np.nanargmin(self.data))
 
     @cached_property
-    def standard_deviation(self) -> float:
+    def standard_deviation(self) -> float | np.floating | None:
         return self.measures_of_variability.standard_deviation
 
     @cached_property
-    def median_absolute_deviation(self) -> float:
+    def median_absolute_deviation(self) -> float | np.floating | None:
         return self.measures_of_variability.median_absolute_deviation
 
     @cached_property
-    def interquartile_range(self) -> float:
+    def interquartile_range(self) -> float | np.floating | None:
         return self.measures_of_variability.interquartile_range
 
     @cached_property
-    def confidence_interval_95(self) -> float:
+    def confidence_interval_95(self) -> float | np.floating | None:
         return self.measures_of_variability.confidence_interval_95
 
     @cached_property
-    def coefficient_of_variation(self) -> float:
+    def coefficient_of_variation(self) -> float | np.floating | None:
         return self.measures_of_variability.coefficient_of_variation
 
     def __str__(self) -> str:

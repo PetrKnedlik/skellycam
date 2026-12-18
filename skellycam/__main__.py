@@ -1,10 +1,10 @@
 import asyncio
-import logging
 import multiprocessing
 import os
 import signal
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 async def main() -> None:

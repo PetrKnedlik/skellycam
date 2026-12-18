@@ -1,5 +1,5 @@
 import platform
-from typing import Union
+from typing import Union, cast
 
 import cv2
 import numpy as np
@@ -17,7 +17,7 @@ HYPOTHETICAL_MANUAL_EXPOSURE_SETTINGS = [0.25, 1]
 
 def run_frame_loop(
     cap: cv2.VideoCapture,
-    exposure_setting: int,
+    exposure_setting: Union[str, int],
     auto_manual_setting: str,
     frames: int = 10,
 ) -> dict:
@@ -65,7 +65,7 @@ def run_frame_loop(
         )
         cv2.putText(
             annotated_image,
-            f"`np.mean(image)={np.mean(image):.2f}",
+            f"`np.mean(image)={np.mean(cast('np.ndarray', image)):.2f}",
             position2,
             font,
             font_scale,
@@ -79,7 +79,7 @@ def run_frame_loop(
 
         if not success:
             continue
-        brightness_values.append(np.mean(image))
+        brightness_values.append(np.mean(cast("np.ndarray", image)))
     return {
         "mean": np.mean(np.asarray(brightness_values)),
         "median": np.median(np.asarray(brightness_values)),
@@ -151,13 +151,13 @@ def main():
 
 
 def run_brightness_test(
-    auto_exposure_setting: float,
+    auto_exposure_setting: Union[float, int],
     cap: cv2.VideoCapture,
     exposure_setting: Union[str, int],
-    manual_exposure_setting: float,
+    manual_exposure_setting: Union[float, int],
     results: list,
 ) -> list:
-    if not exposure_setting == "AUTO":
+    if isinstance(exposure_setting, int):
         cap.set(cv2.CAP_PROP_EXPOSURE, exposure_setting)
 
     exposure = cap.get(cv2.CAP_PROP_EXPOSURE)

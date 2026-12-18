@@ -1,7 +1,7 @@
 import io
 import time
 from io import BytesIO
-from typing import Tuple, List, Dict
+from typing import Tuple, List, Dict, cast
 
 import cv2
 import numpy as np
@@ -39,14 +39,14 @@ def compress_image_cv2(image: np.ndarray, quality: int) -> Tuple[float, np.ndarr
     end_time = time.perf_counter_ns()
     compressed_image = cv2.imdecode(encoded_img, cv2.IMREAD_COLOR)
     elapsed_time_ms = (end_time - start_time) / 1e6
-    return elapsed_time_ms, compressed_image
+    return elapsed_time_ms, cast("np.ndarray", compressed_image)
 
 
 def calculate_mean_difference(original: np.ndarray, compressed: np.ndarray) -> float:
     difference = np.mean(
         np.abs(original.astype(np.uint8) - compressed.astype(np.uint8))
     )
-    return difference
+    return float(difference)
 
 
 def measure_compression_times(

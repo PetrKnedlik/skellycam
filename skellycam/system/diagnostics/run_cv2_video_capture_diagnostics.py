@@ -64,10 +64,10 @@ def measure_latency(
 
     return {
         "Mean Frame Rate (fps)": frame_counts / (time.perf_counter() - start_time),
-        "Mean Grab Duration (ms)": np.nanmean(grab_times),
-        "Std Dev Grab Duration (ms)": np.nanstd(grab_times),
-        "Mean Retrieve Duration (ms)": np.nanmean(retrieve_times),
-        "Std Dev Retrieve Duration (ms)": np.nanstd(retrieve_times),
+        "Mean Grab Duration (ms)": float(np.nanmean(grab_times)),
+        "Std Dev Grab Duration (ms)": float(np.nanstd(grab_times)),
+        "Mean Retrieve Duration (ms)": float(np.nanmean(retrieve_times)),
+        "Std Dev Retrieve Duration (ms)": float(np.nanstd(retrieve_times)),
     }
 
 
@@ -125,9 +125,7 @@ def run_camera_diagnostics(image_sizes: List[Tuple[int, int]], fourcc_codes: Lis
                         print(f"\n{outcome}\n")
 
     except Exception as e:
-        print(
-            f"Failed to read frame from camera using backend: {backend.name},  FourCC: {code} at resolution: {size[0]}x{size[1]}..."
-        )
+        print(f"Camera diagnostics failed: {e}")
     finally:
         df = pl.DataFrame(results)
         with pl.Config(set_float_precision=3):

@@ -125,6 +125,7 @@ class TestNumpyDtypes:
             color_channels=3,
         )
         dtype = create_frame_dtype(config)
+        assert dtype.names is not None
         assert "frame_metadata" in dtype.names
         assert "image" in dtype.names
 
@@ -142,10 +143,12 @@ class TestNumpyDtypes:
             ),
         }
         dtype = create_multiframe_dtype(configs)
+        assert dtype.names is not None
         assert "cam0" in dtype.names
         assert "cam1" in dtype.names
 
     def test_frame_metadata_dtype_has_expected_fields(self) -> None:
+        assert FRAME_METADATA_DTYPE.names is not None
         assert "camera_info" in FRAME_METADATA_DTYPE.names
         assert "frame_number" in FRAME_METADATA_DTYPE.names
         assert "timebase_mapping" in FRAME_METADATA_DTYPE.names

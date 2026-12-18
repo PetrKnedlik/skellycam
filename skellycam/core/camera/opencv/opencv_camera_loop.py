@@ -1,6 +1,7 @@
 import logging
 import time
 from collections import deque
+from typing import cast
 
 import cv2
 import numpy as np
@@ -25,6 +26,9 @@ from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import
 )
 from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
+from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import (
+    CameraSharedMemoryRingBuffer,
+)
 from skellycam.core.types.type_overloads import TopicSubscriptionQueue
 from skellycam.utilities.wait_functions import wait_1ms, wait_10us
 
@@ -86,7 +90,10 @@ def run_opencv_camera_loop(
                 fail_count += 1
                 frame_success = opencv_get_frame(
                     cap=cv2_video_capture,
-                    frame_rec_arrays=[camera.frame_rec_array for camera in cameras],
+                    frame_rec_arrays=cast(
+                        "list[np.recarray]",
+                        [camera.frame_rec_array for camera in cameras],
+                    ),
                     stereo_sides=stereo_sides,
                     stereo_frame=stereo_frame,
                 )
@@ -102,7 +109,9 @@ def run_opencv_camera_loop(
                 frame_durations_seconds.append((current_tik - previous_tik) / 1e9)
                 previous_tik = current_tik
                 if len(frame_durations_seconds) >= 30:
-                    framerate = 1.0 / np.median(np.array(frame_durations_seconds))
+                    framerate = float(
+                        1.0 / np.median(np.array(frame_durations_seconds))
+                    )
 
             if not ipc.should_continue:
                 break
@@ -111,33 +120,38 @@ def run_opencv_camera_loop(
                     f"Camera {camera_ids} failed to capture a frame after {MAX_FAIL_COUNT} attempts."
                 )
             fail_count = 0
+            frame_rec_arrays: list[np.recarray] = []
+            shms: list[CameraSharedMemoryRingBuffer] = []
+            for camera in cameras:
+                if camera.frame_rec_array is None or camera.shm is None:
+                    raise RuntimeError(
+                        f"Camera {camera.config.camera_id} shared memory is not set up."
+                    )
+                frame_rec_arrays.append(camera.frame_rec_array)
+                shms.append(camera.shm)
             # NOTE - Get `should_record` flags BEFORE unsetting 'grabbing_frame' to avoid
             # potential race-condition-generating flag setting gaps between cameras
             (should_record_frame, should_finish_recording) = (
                 orchestrator.should_record_frame_number(
-                    frame_number=cameras[0].frame_rec_array.frame_metadata.frame_number[
-                        0
-                    ],
+                    frame_number=frame_rec_arrays[0].frame_metadata.frame_number[0],
                 )
             )
 
             for camera in cameras:
                 camera.status.grabbing_frame.value = False
 
-            for camera in cameras:
-                camera.frame_rec_array.frame_metadata.timestamps.pre_copy_to_camera_shm_ns[
+            for camera, frame_rec_array, shm in zip(cameras, frame_rec_arrays, shms):
+                frame_rec_array.frame_metadata.timestamps.pre_copy_to_camera_shm_ns[
                     0
                 ] = time.perf_counter_ns()
-                camera.shm.put_frame(
-                    frame_rec_array=camera.frame_rec_array, overwrite=True
-                )
-                camera.frame_rec_array.frame_metadata.timestamps.post_copy_to_camera_shm_ns[
+                shm.put_frame(frame_rec_array=frame_rec_array, overwrite=True)
+                frame_rec_array.frame_metadata.timestamps.post_copy_to_camera_shm_ns[
                     0
                 ] = time.perf_counter_ns()
 
                 camera.video_recorder = handle_video_recording(
                     config=camera.config,
-                    frame_rec_array=camera.frame_rec_array,
+                    frame_rec_array=frame_rec_array,
                     ipc=ipc,
                     self_status=camera.status,
                     should_finish_recording=should_finish_recording,
@@ -152,15 +166,15 @@ def run_opencv_camera_loop(
                     previous_tik=previous_tik,
                 )
             )
-            for camera in cameras:
+            for camera, frame_rec_array in zip(cameras, frame_rec_arrays):
                 camera.frame_rec_array = initialize_frame_recarray(
-                    frame_rec_array=camera.frame_rec_array
+                    frame_rec_array=frame_rec_array
                 )
 
             # Last camera to increment their frame count status triggers the next frame_grab
-            for camera in cameras:
+            for camera, frame_rec_array in zip(cameras, frame_rec_arrays):
                 camera.status.frame_count.value = (
-                    camera.frame_rec_array.frame_metadata.frame_number[0]
+                    frame_rec_array.frame_metadata.frame_number[0]
                 )
             previous_tik = time.perf_counter_ns()
 
@@ -212,7 +226,12 @@ def check_framerate_reset(
         30**-1
     ) * 1e3  # Convert framerate to nanoseconds per frame
     max_acceptable_frame_duration_ms = target_frame_duration_ms * 2
-    if cameras[0].frame_rec_array.frame_metadata.frame_number[0] > 100:
+    frame_rec_array = cameras[0].frame_rec_array
+    if frame_rec_array is None:
+        raise RuntimeError(
+            f"Camera {cameras[0].config.camera_id} shared memory is not set up."
+        )
+    if frame_rec_array.frame_metadata.frame_number[0] > 100:
         frame_duration_ms = (
             time.perf_counter_ns() - previous_tik
         ) / 1e6  # Convert to milliseconds

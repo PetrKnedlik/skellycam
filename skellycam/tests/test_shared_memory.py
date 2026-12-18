@@ -4,6 +4,9 @@ Covers the core shared memory IPC mechanism: creation, DTO round-trips,
 read/write semantics, overwrite protection, and multi-reader scenarios.
 """
 
+from collections.abc import Iterator
+from typing import cast
+
 import numpy as np
 import pytest
 
@@ -127,7 +130,10 @@ class TestSharedMemoryNumber:
         original = SharedMemoryNumber.create(initial_value=10, read_only=False)
         try:
             dto = original.to_dto()
-            reader = SharedMemoryNumber.recreate(dto=dto, read_only=True)
+            reader = cast(
+                "SharedMemoryNumber",
+                SharedMemoryNumber.recreate(dto=dto, read_only=True),
+            )
             try:
                 assert reader.value == 10
                 original.value = 777
@@ -145,7 +151,7 @@ class TestSharedMemoryNumber:
 
 class TestSharedMemoryRingBuffer:
     @pytest.fixture()
-    def ring(self) -> SharedMemoryRingBuffer:
+    def ring(self) -> Iterator[SharedMemoryRingBuffer]:
         example = np.recarray((1,), dtype=TEST_DTYPE)
         buf = SharedMemoryRingBuffer.create(
             example_data=example,

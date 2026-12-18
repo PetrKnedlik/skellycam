@@ -1,9 +1,9 @@
 import asyncio
 import json
-import logging
 import os
 import time
 from collections import deque
+from typing import cast
 
 import msgspec
 import numpy as np
@@ -28,8 +28,9 @@ from skellycam.core.types.type_overloads import (
     FrameNumberInt,
     MultiframeTimestampFloat,
 )
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 BACKPRESSURE_WARNING_THRESHOLD: int = (
     1000  # Number of frames before we warn about backpressure
@@ -57,11 +58,13 @@ class ServerFramerateCalculator:
 
     def __init__(self, source_name: str, max_observations: int = 200):
         self._source_name: str = source_name
-        self._observations: deque[tuple[int, float]] = deque(maxlen=max_observations)
-        self._per_frame_durations_ms: deque[float] = deque(maxlen=1000)
+        self._observations: deque[tuple[int | np.integer, float | np.floating]] = deque(
+            maxlen=max_observations
+        )
+        self._per_frame_durations_ms: deque[float | np.floating] = deque(maxlen=1000)
 
     def update(
-        self, frame_number: int | np.integer, capture_timestamp_ns: float
+        self, frame_number: int | np.integer, capture_timestamp_ns: float | np.floating
     ) -> None:
         if self._observations:
             prev_fn, prev_ts = self._observations[-1]
@@ -162,7 +165,7 @@ class WebsocketServer:
         """Send bytes through the websocket, serialized by the send lock."""
         async with self._send_lock:
             if self.websocket.client_state == WebSocketState.CONNECTED:
-                await self.websocket.send_bytes(data)
+                await self.websocket.send_bytes(cast("bytes", data))
 
     async def _send_text(self, data: str) -> None:
         """Send text through the websocket, serialized by the send lock."""
@@ -231,7 +234,7 @@ class WebsocketServer:
                     else:
                         new_frontend_payloads: dict[
                             CameraGroupIdString,
-                            tuple[FrameNumberInt, MultiframeTimestampFloat, bytes],
+                            tuple[FrameNumberInt, MultiframeTimestampFloat, bytearray],
                         ] = self._cgm.get_latest_frontend_payloads(
                             if_newer_than=self.last_sent_frame_number,
                             display_image_sizes=self._display_image_sizes,

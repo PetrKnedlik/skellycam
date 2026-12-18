@@ -2,7 +2,6 @@
 Clean shutdown endpoint with proper async handling.
 """
 
-import logging
 import os
 import signal
 
@@ -10,8 +9,9 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from skellycam.utilities.wait_functions import await_100ms
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 shutdown_router = APIRouter(tags=["App"])
 

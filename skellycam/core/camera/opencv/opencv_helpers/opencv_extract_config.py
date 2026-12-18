@@ -3,7 +3,11 @@ from sys import platform
 
 import cv2
 
-from skellycam.core.camera.config.camera_config import CameraConfig, OV580_FRAME_SIZE
+from skellycam.core.camera.config.camera_config import (
+    CameraConfig,
+    OV580_FRAME_SIZE,
+    StereoSide,
+)
 from skellycam.core.camera.config.image_resolution import ImageResolution
 from skellycam.core.camera.config.image_rotation_types import RotationTypes
 from skellycam.core.types.type_overloads import CameraIndexInt
@@ -21,7 +25,7 @@ def extract_config_from_cv2_capture(
     cv2_capture: cv2.VideoCapture,
     exposure_mode: str = ExposureModes.MANUAL.name,
     rotation: RotationTypes = RotationTypes.NO_ROTATION,
-    stereo_side: str | None = None,
+    stereo_side: StereoSide | None = None,
 ) -> CameraConfig:
     width = int(cv2_capture.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cv2_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))

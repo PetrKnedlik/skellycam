@@ -1,4 +1,3 @@
-import logging
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from multiprocessing.process import parent_process
@@ -17,8 +16,9 @@ from skellycam.core.types.type_overloads import (
     CameraGroupIdString,
     TopicSubscriptionQueue,
 )
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class TopicTypes(Enum):
@@ -92,8 +92,9 @@ def create_camera_group_pubsub_manager(
     global CAMERA_GROUP_PUB_SUB_MANAGERS
     if parent_process() is not None:
         raise RuntimeError("PubSubManager can only be created in the main process.")
-    if CAMERA_GROUP_PUB_SUB_MANAGERS.get(group_id) is not None:
+    existing_manager = CAMERA_GROUP_PUB_SUB_MANAGERS.get(group_id)
+    if existing_manager is not None:
         logger.debug(f"Creating PubSubManager for group {group_id}")
-        CAMERA_GROUP_PUB_SUB_MANAGERS.get(group_id).close()
+        existing_manager.close()
     CAMERA_GROUP_PUB_SUB_MANAGERS[group_id] = PubSubTopicManager()
     return CAMERA_GROUP_PUB_SUB_MANAGERS[group_id]

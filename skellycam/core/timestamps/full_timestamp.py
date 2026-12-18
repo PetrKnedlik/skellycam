@@ -96,14 +96,14 @@ class FullTimestamp(BaseModel):
     def __str__(self):
         return f"{self.day_of_week}, {self.human_friendly_local} (local timezone: {self.local_time_zone})"
 
-    def __repr__(self):
-        self.__str__()
+    def __repr__(self) -> str:
+        return self.__str__()
 
     def field_description_dict(self) -> dict:
         """
         Prints the description of all fields of this object in a dictionary {field_name: field_description}
         """
-        output = {"class_name": f"{self.__class__.__name__})"}
+        output: dict[str, str | None] = {"class_name": f"{self.__class__.__name__})"}
         for field_name, field in self.model_fields.items():
             output[field_name] = field.description
         return output
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     print(
         FullTimestamp.from_timebase_mapping(
             TimebaseMapping(
-                perf_counter_ns=time.perf_counter_ns(), utc_ns=time.time_ns()
+                perf_counter_ns=time.perf_counter_ns(), utc_time_ns=time.time_ns()
             )
         ).model_dump(),
         indent=4,

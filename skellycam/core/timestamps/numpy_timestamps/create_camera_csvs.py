@@ -41,8 +41,18 @@ def create_and_save_camera_csvs(
     Returns:
         A numpy recarray containing all camera CSV rows.
     """
+    lifecycle_field_names = FRAME_LIFECYCLE_TIMESTAMPS_DTYPE.names
+    duration_field_names = FRAME_DURATION_DTYPE.names
+    csv_field_names = CAMERA_TIMESTAMPS_CSV_ROW_DTYPE.names
+    if (
+        lifecycle_field_names is None
+        or duration_field_names is None
+        or csv_field_names is None
+    ):
+        raise RuntimeError("Timestamp CSV dtypes must be structured dtypes")
+
     num_cameras, num_frames = all_timestamps.shape
-    connection_frame_numbers = np.array(connection_frame_numbers)
+    connection_frame_numbers_array = np.array(connection_frame_numbers)
 
     all_camera_csv_rows = np.recarray(
         (num_cameras, num_frames), dtype=CAMERA_TIMESTAMPS_CSV_ROW_DTYPE
@@ -64,7 +74,7 @@ def create_and_save_camera_csvs(
             num_frames
         )
         all_camera_csv_rows[camera_number]["connection_frame_number"] = (
-            connection_frame_numbers
+            connection_frame_numbers_array
         )
         all_camera_csv_rows[camera_number]["timestamp.from_recording_start.sec"] = (
             ns_to_sec(frame_main_timestamps_ns - recording_start_time_ns)
@@ -112,14 +122,14 @@ def create_and_save_camera_csvs(
         all_camera_csv_rows[camera_number]["from_previous.framerate.hz"] = framerates
 
         # Fill in all timestamp fields (vectorized)
-        for field_name in FRAME_LIFECYCLE_TIMESTAMPS_DTYPE.names:
+        for field_name in lifecycle_field_names:
             csv_field = f"frame.{field_name.replace('_ns', '')}.ns"
             all_camera_csv_rows[camera_number][csv_field] = (
                 camera_frame_timestamps[field_name] - recording_start_time_ns
             )
 
         # Fill in all duration fields (vectorized)
-        for field_name in FRAME_DURATION_DTYPE.names:
+        for field_name in duration_field_names:
             if "total" in field_name:
                 csv_field = field_name.replace("_ns", ".ns").replace("total_", "total.")
             else:
@@ -138,7 +148,7 @@ def create_and_save_camera_csvs(
             all_camera_csv_rows[camera_number],
             delimiter=",",
             fmt="%s",
-            header=",".join(CAMERA_TIMESTAMPS_CSV_ROW_DTYPE.names),
+            header=",".join(csv_field_names),
             comments="",
         )
 

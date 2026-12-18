@@ -1,6 +1,5 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Type
 
 import numpy as np
 
@@ -89,39 +88,35 @@ class FramerateMessage(TopicMessageABC):
 
 @dataclass
 class UpdateCamerasSettingsTopic(PubSubTopicABC):
-    message_type: Type[UpdateCamerasSettingsMessage] = UpdateCamerasSettingsMessage
+    message_type: type = UpdateCamerasSettingsMessage
 
 
 @dataclass
 class DeviceExtractedConfigTopic(PubSubTopicABC):
-    message_type: Type[DeviceExtractedConfigMessage] = DeviceExtractedConfigMessage
+    message_type: type = DeviceExtractedConfigMessage
 
 
 @dataclass
 class SetShmTopic(PubSubTopicABC):
-    message_type: Type[SetShmMessage] = SetShmMessage
+    message_type: type = SetShmMessage
 
 
 @dataclass
 class RecordingInfoTopic(PubSubTopicABC):
-    message_type: Type[RecordingInfoMessage] = RecordingInfoMessage
+    message_type: type = RecordingInfoMessage
 
 
 @dataclass
 class RecordingFinishedTopic(PubSubTopicABC):
-    message_type: Type[RecordingFinishedMessage] = RecordingFinishedMessage
+    message_type: type = RecordingFinishedMessage
 
 
 @dataclass
 class FramerateTopic(PubSubTopicABC):
-    message_type: Type[FramerateMessage] = FramerateMessage
+    message_type: type = FramerateMessage
 
 
 @dataclass
 class LogsTopic(PubSubTopicABC):
-    message_type: Type[LogRecordModel] = LogRecordModel
-    publication: TopicPublicationQueue = None
-
-    def __post_init__(self) -> None:
-        if self.publication is None:
-            self.publication = get_websocket_log_queue()
+    message_type: type = LogRecordModel
+    publication: TopicPublicationQueue = field(default_factory=get_websocket_log_queue)

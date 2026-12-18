@@ -40,7 +40,7 @@ class SharedMemoryRingBuffer:
         example_data: np.recarray,
         read_only: bool,
         memory_allocation: int = ONE_GIGABYTE,
-        ring_buffer_length: int = None,
+        ring_buffer_length: int | None = None,
     ):
         if ring_buffer_length is None:
             ring_buffer_length = memory_allocation // example_data.itemsize
@@ -177,7 +177,7 @@ class SharedMemoryRingBuffer:
             )
         return self._read_next_data(rec_array)
 
-    def _read_next_data(self, rec_array: np.recarray | None) -> np.recarray | None:
+    def _read_next_data(self, rec_array: np.recarray | None) -> np.recarray:
         if self.last_written_index.value == -1:
             raise ValueError("No data available to read.")
         index_to_read = self.last_read_index.value + 1

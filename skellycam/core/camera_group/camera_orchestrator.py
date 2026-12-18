@@ -1,4 +1,3 @@
-import logging
 import multiprocessing
 from dataclasses import dataclass
 from copy import deepcopy
@@ -9,8 +8,9 @@ import numpy as np
 from skellycam.core.camera_group.camera_status import CameraStatus
 from skellycam.core.types.type_overloads import CameraIdString
 from skellycam.utilities.wait_functions import wait_10ms, wait_100ms, await_10ms
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass

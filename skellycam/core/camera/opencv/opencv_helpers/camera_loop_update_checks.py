@@ -1,5 +1,3 @@
-import logging
-
 import cv2
 
 from skellycam.core.camera.config.camera_config import CameraConfig
@@ -16,8 +14,9 @@ from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
 from skellycam.core.camera_group.camera_status import CameraStatus
 from skellycam.core.types.type_overloads import TopicSubscriptionQueue
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def camera_loop_update_checks(

@@ -1,11 +1,11 @@
-import logging
 import time
 import json
 from fastapi import Request, Response, FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def add_middleware(app: FastAPI) -> None:
@@ -14,10 +14,11 @@ def add_middleware(app: FastAPI) -> None:
     @app.middleware("http")
     async def log_requests(request: Request, call_next) -> Response:
         start_time = time.perf_counter()
+        client_host = request.client.host if request.client else "unknown"
 
         try:
             logger.api(
-                f"Incoming API request from {request.client.host}: {request.method} {request.url}"
+                f"Incoming API request from {client_host}: {request.method} {request.url}"
             )
             response: Response = await call_next(request)
             process_time = time.perf_counter() - start_time
@@ -29,7 +30,7 @@ def add_middleware(app: FastAPI) -> None:
             # Log successful requests
             if response.status_code < 400:
                 logger.api(
-                    f"Request from {request.client.host} completed: "
+                    f"Request from {client_host} completed: "
                     f"{request.method} {request.url} - "
                     f"Status: {response.status_code} - "
                     f"Process time: {process_time:.6f}s"

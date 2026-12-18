@@ -2,7 +2,6 @@
 Consolidated FastAPI app factory with proper lifecycle management.
 """
 
-import logging
 import multiprocessing
 from multiprocessing.sharedctypes import Synchronized
 from contextlib import asynccontextmanager
@@ -30,8 +29,9 @@ from skellycam.system.telemetry.telemetry import (
 )
 from skellycam.utilities.ensure_compiled import ensure_bytecode_compiled
 from starlette.responses import FileResponse
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
@@ -107,13 +107,13 @@ def _register_routes(app: FastAPI) -> None:
     for router in [health_router, shutdown_router]:
         app.include_router(router)
         for route in router.routes:
-            logger.api(f"Registered: {route.path}")
+            logger.api(f"Registered: {route.path}")  # pyright: ignore[reportAttributeAccessIssue]
 
     prefix = f"/{skellycam.__package_name__}"
     for router in SKELLYCAM_ROUTERS:
         app.include_router(router, prefix=prefix)
         for route in router.routes:
-            logger.api(f"Registered: {prefix}{route.path}")
+            logger.api(f"Registered: {prefix}{route.path}")  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def _customize_openapi(app: FastAPI) -> None:

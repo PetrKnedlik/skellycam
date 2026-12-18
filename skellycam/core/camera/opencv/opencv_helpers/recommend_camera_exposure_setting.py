@@ -1,6 +1,6 @@
 import logging
 from enum import Enum
-from typing import List, Tuple
+from typing import List, Tuple, cast
 
 import cv2
 import numpy as np
@@ -33,6 +33,8 @@ def capture_frame_with_exposure(
     if auto_manual_setting == ExposureModes.AUTO:
         cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, auto_manual_setting.value)
     elif auto_manual_setting == ExposureModes.MANUAL:
+        if exposure_setting is None:
+            raise ValueError("MANUAL exposure mode requires an exposure_setting")
         cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, auto_manual_setting.value)
         cap.set(cv2.CAP_PROP_EXPOSURE, exposure_setting)
     else:
@@ -49,7 +51,7 @@ def capture_frame_with_exposure(
     # Read a single frame
     success, image = cap.read()
     if success:
-        brightness = np.mean(image)
+        brightness = np.mean(cast("np.ndarray", image))
         return float(brightness)
     else:
         logger.error("Failed to capture frame")
@@ -102,8 +104,8 @@ def find_optimal_exposure_setting(
 
 
 def get_recommended_cv2_cap_exposure(
-    cap: cv2.VideoCapture | int, offset_from_midrange: int = -1
-) -> int | None:
+    cap: cv2.VideoCapture, offset_from_midrange: int = -1
+) -> int:
 
     # List of exposure settings to test
     exposure_settings = list(range(MIN_EXPOSURE, MAX_EXPOSURE + 1))

@@ -1,4 +1,3 @@
-import logging
 import sys
 import time
 from dataclasses import dataclass
@@ -10,8 +9,9 @@ from skellycam.core.camera_group.camera_status import CameraStatus
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.ipc.pubsub.pubsub_manager import TopicTypes
 from skellycam.core.types.type_overloads import CameraIdString
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass

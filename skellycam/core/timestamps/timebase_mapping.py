@@ -10,7 +10,10 @@ from skellycam.utilities.time_unit_conversion import LOCAL_TIMEZONE
 
 
 def get_utc_offset() -> int:
-    return int(datetime.now(get_localzone()).utcoffset().total_seconds())
+    utc_offset = datetime.now(get_localzone()).utcoffset()
+    if utc_offset is None:
+        raise RuntimeError("Local timezone has no UTC offset")
+    return int(utc_offset.total_seconds())
 
 
 @dataclass

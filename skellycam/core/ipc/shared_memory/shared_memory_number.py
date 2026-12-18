@@ -6,7 +6,11 @@ from skellycam.core.ipc.shared_memory.shared_memory_element import SharedMemoryE
 class SharedMemoryNumber(SharedMemoryElement):
     @classmethod
     def create(
-        cls, read_only: bool, dtype: np.dtype = np.int64, initial_value: int = -1
+        cls,
+        dtype: np.dtype | type = np.int64,
+        read_only: bool = False,
+        buffer_shape: tuple[int, ...] = (1,),
+        initial_value: int = -1,
     ):
         if isinstance(dtype, type):
             # Convert type to dtype if a type was passed
@@ -16,7 +20,9 @@ class SharedMemoryNumber(SharedMemoryElement):
         if dtype.names is None:
             dtype = np.dtype([("value", dtype)])
 
-        instance = super().create(dtype=dtype, read_only=read_only)
+        instance = super().create(
+            dtype=dtype, read_only=read_only, buffer_shape=buffer_shape
+        )
         # Assign the value to the 'value' field of the record
         instance.value = initial_value
         return instance
@@ -24,7 +30,10 @@ class SharedMemoryNumber(SharedMemoryElement):
     @property
     def value(self) -> int:
         # Extract the value from the 'value' field of the record
-        return int(self.retrieve_data().value)
+        data = self.retrieve_data()
+        if data is None:
+            raise RuntimeError("SharedMemoryNumber has no value written yet.")
+        return int(data.value)
 
     @value.setter
     def value(self, value: int):

@@ -1,7 +1,7 @@
 import multiprocessing
 import multiprocessing.queues
 import time
-from typing import Tuple
+from multiprocessing.connection import _ConnectionBase
 
 import numpy as np
 
@@ -14,8 +14,8 @@ def create_fake_image() -> np.ndarray:
 
 def sender(
     queue: multiprocessing.queues.Queue,
-    pipe: multiprocessing.Pipe,
-    bytes_pipe: multiprocessing.Pipe,
+    pipe: _ConnectionBase,
+    bytes_pipe: _ConnectionBase,
     iterations: int,
 ) -> None:
     image = create_fake_image()
@@ -55,8 +55,8 @@ def sender(
 
 def receiver(
     queue: multiprocessing.queues.Queue,
-    pipe: multiprocessing.Pipe,
-    bytes_pipe: multiprocessing.Pipe,
+    pipe: _ConnectionBase,
+    bytes_pipe: _ConnectionBase,
     iterations: int,
 ) -> None:
     durations = []
@@ -101,7 +101,7 @@ def receiver(
     )
 
 
-def measure_time(iterations: int = 100) -> Tuple[float, float]:
+def measure_time(iterations: int = 100) -> None:
     queue = multiprocessing.Queue()
     pipe1, pipe2 = multiprocessing.Pipe()
     bytes_pipe1, bytes_pipe2 = multiprocessing.Pipe(duplex=True)

@@ -1,14 +1,13 @@
-import logging
 import multiprocessing
 from abc import ABC
 from dataclasses import dataclass, field
 from multiprocessing.process import parent_process
-from typing import Type
 
 from skellycam.core.types.type_overloads import TopicSubscriptionQueue
 from skellycam.utilities.wait_functions import wait_100ms
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass
@@ -24,7 +23,7 @@ class TopicMessageABC(ABC):
 @dataclass
 class PubSubTopicABC(ABC):
     subscriptions: list[TopicSubscriptionQueue] = field(default_factory=list)
-    message_type: Type[TopicMessageABC] = TopicMessageABC
+    message_type: type = TopicMessageABC
 
     def get_subscription(self) -> TopicSubscriptionQueue:
         """

@@ -1,4 +1,3 @@
-import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +19,7 @@ from skellycam.core.timestamps.numpy_timestamps.process_and_save_recording_times
 )
 from skellycam.core.types.type_overloads import CameraIdString
 from skellycam.core.timestamps.recording_timestamp_stats import RecordingTimestampsStats
+from skellycam.utilities.skelly_logger import get_logger
 
 
 # TODO - Create a 'recording folder schema' of some kind specifying the structure of the recording folder
@@ -36,7 +36,7 @@ This folder contains the synchronized videos and timestamps for a recording sess
 Each video in this folder should have precisely the same number of frames, each of which corresponds to the same time period across all cameras (i.e. 'frame 12 in camera 1' should represent an image of the same moment in time as 'frame 12 in camera 2' etc.) 
 """
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @dataclass

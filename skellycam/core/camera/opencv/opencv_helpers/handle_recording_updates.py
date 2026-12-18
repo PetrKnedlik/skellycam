@@ -63,5 +63,3 @@ def finish_recording(ipc: CameraGroupIPC, video_recorder: VideoRecorder) -> None
             frame_metadatas=frame_metadatas,
         )
     )
-    video_recorder = None
-    return video_recorder

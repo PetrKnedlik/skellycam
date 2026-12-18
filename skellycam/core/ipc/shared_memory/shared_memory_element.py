@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from multiprocessing import shared_memory
-from typing import Any
+from typing import Any, Self
 
 import numpy as np
 from numpy import typing as npt
@@ -68,7 +68,7 @@ class SharedMemoryElement:
     @classmethod
     def recreate(
         cls, dto: SharedMemoryElementDTO, read_only: bool
-    ) -> "SharedMemoryElement":
+    ) -> Self:
         shm = shared_memory.SharedMemory(name=dto.shm_name)
         buffer = np.recarray(shape=dto.buffer_shape, dtype=dto.dtype, buf=shm.buf)
 
@@ -220,6 +220,8 @@ if __name__ == "__main__":
 
     # Get data from the copy
     retrieved_data = copy.retrieve_data()
+    if retrieved_data is None:
+        raise RuntimeError("No data retrieved from shared memory.")
     print(f"Retrieved data:\n{retrieved_data}")
 
     # Verify data is the same

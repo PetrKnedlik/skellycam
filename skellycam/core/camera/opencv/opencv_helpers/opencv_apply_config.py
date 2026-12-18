@@ -1,4 +1,3 @@
-import logging
 import sys
 
 import cv2
@@ -11,8 +10,9 @@ from skellycam.core.camera.opencv.opencv_helpers.recommend_camera_exposure_setti
     get_recommended_cv2_cap_exposure,
     ExposureModes,
 )
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 AUTO_EXPOSURE_SETTING = 3
 MANUAL_EXPOSURE_SETTING = 1
@@ -77,7 +77,9 @@ def apply_camera_configuration(
     )
     should_apply_framerate = False  # framerate application is disabled
     should_apply_capture_fourcc = (
-        should_apply_resolution or prior_config.device_fourcc != config.device_fourcc
+        should_apply_resolution
+        or initial_config
+        or prior_config.device_fourcc != config.device_fourcc
     )
 
     try:

@@ -1,7 +1,7 @@
-import logging
 import multiprocessing
 from multiprocessing.sharedctypes import Synchronized
 from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict
@@ -38,8 +38,9 @@ from skellycam.core.types.type_overloads import (
 )
 from skellycam.utilities.wait_functions import await_100ms, await_10ms
 from skellycam.core.camera_group.camera_status import CameraStatus
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class CameraGroupState(BaseModel):
@@ -161,9 +162,13 @@ class CameraGroup:
     ) -> tuple[bytearray, MultiframeTimestampFloat] | None:
         if not self.cameras.all_ready:
             return None
+        if self.shm is None:
+            raise RuntimeError("Camera group shared memory has not been created.")
         if frame_number > self.shm.latest_multiframe_number:
             return None
-        latest_frames = self.shm.get_images_by_frame_number(frame_number=frame_number)
+        latest_frames = self.shm.get_images_by_frame_number(
+            frame_number=int(frame_number)
+        )
         if not latest_frames:
             return None
         frame_number_out, mf_timestamp, frames_bytearray = create_frontend_payload(
@@ -332,9 +337,14 @@ async def await_extracted_configs(
             )
         await await_100ms()
 
-    validate_camera_configs(updated_configs)
+    extracted_configs: CameraConfigs = {}
+    for camera_id, config in updated_configs.items():
+        if config is None:
+            raise RuntimeError(f"No extracted config received for camera {camera_id}.")
+        extracted_configs[camera_id] = config
+    validate_camera_configs(extracted_configs)
 
-    return updated_configs
+    return extracted_configs
 
 
 async def finalize_recording(
@@ -393,12 +403,14 @@ async def finalize_recording(
         for response in recording_finished_messages_by_camera.values()
     ):
         raise RuntimeError("Not all cameras finished recording successfully.")
+    if recording_info is None:
+        raise RuntimeError("No recording info received from cameras.")
 
     recording_finalizer = RecordingFinalizer.create(
         recording_info=recording_info,
         camera_configs=camera_configs,
         frame_metadatas_by_camera={
-            camera_id: message.frame_metadatas
+            camera_id: cast("RecordingFinishedMessage", message).frame_metadatas
             for camera_id, message in recording_finished_messages_by_camera.items()
         },
     )

@@ -3,9 +3,12 @@ import polars as pl
 from pathlib import Path
 import time
 from dataclasses import dataclass
+from typing import Literal
 import tempfile
 from io import BytesIO
 from PIL import Image
+
+ParquetCompression = Literal["lz4", "uncompressed", "snappy", "gzip", "brotli", "zstd"]
 
 
 @dataclass
@@ -22,7 +25,7 @@ class BenchmarkResult:
 
 
 def benchmark_write_parquet_binary(
-    *, data: np.ndarray, filepath: Path, compression: str = "snappy"
+    *, data: np.ndarray, filepath: Path, compression: ParquetCompression = "snappy"
 ) -> float:
     """Benchmark write operation storing raw binary data."""
     start = time.perf_counter()
@@ -62,7 +65,7 @@ def benchmark_write_parquet_jpeg(
     *,
     data: np.ndarray,
     filepath: Path,
-    compression: str = "snappy",
+    compression: ParquetCompression = "snappy",
     jpeg_quality: int = 95,
 ) -> float:
     """Benchmark write operation with JPEG encoding."""
@@ -140,7 +143,7 @@ def run_benchmark_parquet(
     test_name: str,
     data: np.ndarray,
     shape: tuple[int, ...],
-    compression: str = "snappy",
+    compression: ParquetCompression = "snappy",
     temp_dir: Path,
 ) -> BenchmarkResult:
     """Run a benchmark test with raw binary storage."""
@@ -173,7 +176,7 @@ def run_benchmark_parquet_jpeg(
     test_name: str,
     data: np.ndarray,
     shape: tuple[int, ...],
-    compression: str = "snappy",
+    compression: ParquetCompression = "snappy",
     temp_dir: Path,
     jpeg_quality: int = 95,
 ) -> BenchmarkResult:

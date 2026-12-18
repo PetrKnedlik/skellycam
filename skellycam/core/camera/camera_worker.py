@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from typing import cast
 
 from pydantic import BaseModel
 
@@ -10,6 +11,7 @@ from skellycam.core.camera.opencv.opencv_camera_worker_method import (
 from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
 from skellycam.core.ipc.pubsub.pubsub_manager import TopicTypes
+from skellycam.core.ipc.pubsub.pubsub_topics import LogsTopic
 from skellycam.core.ipc.process_management.managed_worker import ManagedWorker
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.types.type_overloads import CameraIdString, TopicSubscriptionQueue
@@ -51,7 +53,7 @@ class CameraWorker:
             target=opencv_camera_worker_method,
             shutdown_flag=ipc.shutdown_camera_group_flag,
             name=f"Camera{configs[0].camera_index}-{'-'.join(camera_ids)}-Worker",
-            log_queue=ipc.pubsub.topics[TopicTypes.LOGS].publication,
+            log_queue=cast("LogsTopic", ipc.pubsub.topics[TopicTypes.LOGS]).publication,
             kwargs=dict(
                 ipc=ipc,
                 configs=configs,

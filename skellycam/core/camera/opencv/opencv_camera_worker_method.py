@@ -1,5 +1,3 @@
-import logging
-
 from skellycam.core.camera.config.camera_config import CameraConfig
 from skellycam.core.camera.opencv.opencv_camera_loop import run_opencv_camera_loop
 from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import (
@@ -10,8 +8,9 @@ from skellycam.core.camera.opencv.opencv_helpers.setup_opencv_camera_loop import
 from skellycam.core.camera_group.camera_group_ipc import CameraGroupIPC
 from skellycam.core.camera_group.camera_orchestrator import CameraOrchestrator
 from skellycam.core.types.type_overloads import TopicSubscriptionQueue
+from skellycam.utilities.skelly_logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def opencv_camera_worker_method(
