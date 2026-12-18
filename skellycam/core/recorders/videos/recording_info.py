@@ -1,5 +1,6 @@
 import json
 import logging
+import shutil
 import uuid
 from pathlib import Path
 
@@ -33,6 +34,18 @@ class RecordingInfo(BaseModel):
             recording_name=str(Path(recording_path).name),
             recording_directory=str(Path(recording_path).parent)
         )
+
+    def delete_recording_folder(self) -> str | None:
+        directory = Path(self.recording_directory).expanduser().resolve()
+        path = (directory / self.recording_name).resolve()
+        if path.parent != directory:
+            raise ValueError(f"Refusing to delete {path}: not a single folder inside {directory}")
+        if not path.is_dir():
+            return None
+        if any((child / SYNCHRONIZED_VIDEOS_FOLDER_NAME).is_dir() for child in path.iterdir()):
+            raise ValueError(f"Refusing to delete {path}: it holds other recordings")
+        shutil.rmtree(path)
+        return str(path)
 
     @property
     def full_recording_path(self) -> str:

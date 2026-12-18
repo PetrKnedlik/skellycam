@@ -131,6 +131,9 @@ class CameraGroupManager:
         """Stop recording for all camera groups."""
         results: list[tuple[RecordingInfo, RecordingTimestampsStats]] = []
         for camera_group in self.camera_groups.values():
+            if camera_group.cameras.orchestrator.first_recording_frame_number.value == -1:
+                logger.warning(f"Camera group {camera_group.id} is not recording, nothing to stop")
+                continue
             results.append(await camera_group.stop_recording())
             logger.info(f"Stopped recording for camera group ID: {camera_group.id}")
         return results

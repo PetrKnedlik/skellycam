@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Body, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 import numpy as np
 
 from skellycam.core.camera.config.camera_config import CameraConfig, DEFAULT_CAMERA_ID, CameraConfigs
@@ -47,6 +47,13 @@ class StartRecordingRequest(BaseModel):
         default=-1,
         description="Index of the microphone device"
     )
+
+    @field_validator("recording_name")
+    @classmethod
+    def _single_folder_name(cls, name: str) -> str:
+        if not name.strip(". ") or name != name.rstrip(". ") or any(c in name for c in "/\\"):
+            raise ValueError(f"Invalid recording name {name!r}")
+        return name
 
     def recording_full_path(self) -> str:
         return str(Path(self.recording_directory) / self.recording_name)
@@ -183,6 +190,18 @@ async def stop_recording(request: Request) -> list[StopRecordingResponse]:
             ))
 
         return responses
+    except Exception as e:
+        logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@camera_router.get("/group/all/record/cancel", summary="Stop recording and delete its files")
+async def cancel_recording(request: Request) -> list[str]:
+    try:
+        results = await get_or_create_camera_group_manager(app=request.app).stop_recording_all_groups()
+        deleted = [path for recording_info, _ in results if (path := recording_info.delete_recording_folder())]
+        logger.info(f"Recording cancelled, deleted {deleted}")
+        return deleted
     except Exception as e:
         logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))

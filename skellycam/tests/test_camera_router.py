@@ -5,6 +5,7 @@ import pytest
 
 from skellycam.core.camera.config.camera_config import CameraConfig, DEFAULT_CAMERA_ID
 from skellycam.core.device_detection.detect_cameras_devices import CameraDeviceInfo
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 
 
 class TestDetectCameras:
@@ -101,6 +102,23 @@ class TestRecording:
         assert data[0]["recording_name"] == "test_recording"
         assert data[0]["number_of_cameras"] == 1
         assert data[0]["number_of_frames"] == 100
+
+
+    @pytest.mark.parametrize("name", ["", "..", "a/b", "a\\b", "take.", "take "])
+    def test_start_recording_rejects_bad_name(self, client, mock_camera_group_manager, name):
+        response = client.post("/skellycam/camera/group/all/record/start", json={"recording_name": name})
+        assert response.status_code == 422
+        mock_camera_group_manager.start_recording_all_groups.assert_not_awaited()
+
+    def test_cancel_recording_deletes_folder_once_for_all_groups(self, client, mock_camera_group_manager, tmp_path):
+        info = RecordingInfo(recording_directory=str(tmp_path), recording_name="take")
+        (tmp_path / "take" / "synchronized_videos").mkdir(parents=True)
+        stats = mock_camera_group_manager.stop_recording_all_groups.return_value[0][1]
+        mock_camera_group_manager.stop_recording_all_groups.return_value = [(info, stats), (info, stats)]
+        response = client.get("/skellycam/camera/group/all/record/cancel")
+        assert response.status_code == 200
+        assert response.json() == [str(tmp_path / "take")]
+        assert not (tmp_path / "take").exists()
 
 
 class TestCameraGroupManagement:
