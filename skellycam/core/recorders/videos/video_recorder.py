@@ -6,6 +6,7 @@ import tempfile
 import time
 from copy import copy
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
 import cv2
@@ -167,6 +168,53 @@ class VideoRecorder:
     def close(self) -> None:
         if self.video_writer:
             self.video_writer.release()
+            self.video_writer = None
+            measured = self._measured_framerate()
+            if measured is not None and abs(measured - self.framerate) > 0.01:
+                logger.info(
+                    f"Camera {self.camera_id} - setting video fps {self.framerate:.3f} -> measured {measured:.3f}"
+                )
+                try:
+                    retime_video(Path(self.video_file_path), measured)
+                except Exception:
+                    logger.exception(
+                        f"Camera {self.camera_id} - could not set video fps, keeping {self.framerate:.3f}"
+                    )
             logger.info(
                 f"Camera {self.camera_id} - Video file saved to {self.video_file_path}"
             )
+
+    def _measured_framerate(self) -> float | None:
+        if len(self.video_frame_metadata) < 2:
+            return None
+        first = self.video_frame_metadata[0].timestamps.post_frame_grab_ns[0]
+        last = self.video_frame_metadata[-1].timestamps.post_frame_grab_ns[0]
+        if last <= first:
+            return None
+        return (len(self.video_frame_metadata) - 1) * 1e9 / float(last - first)
+
+
+def retime_video(path: Path, fps: float) -> None:
+    if path.suffix.lower() != ".mp4":
+        return
+    import av
+
+    tmp = path.with_name(f"{path.stem}.retime{path.suffix}")
+    try:
+        with av.open(str(path)) as src, av.open(str(tmp), "w") as dst:
+            source = src.streams.video[0]
+            if source.time_base is None or source.average_rate is None:
+                raise ValueError(f"{path.name} has no time base or frame rate")
+            target = dst.add_stream_from_template(source)
+            time_base = (
+                source.time_base * source.average_rate / Fraction(fps)
+            ).limit_denominator(1 << 20)
+            for packet in src.demux(source):
+                if packet.dts is None:
+                    continue
+                packet.stream = target
+                packet.time_base = time_base
+                dst.mux(packet)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
