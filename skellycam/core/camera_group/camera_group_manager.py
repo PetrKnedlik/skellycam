@@ -139,6 +139,20 @@ class CameraGroupManager:
             await camera_group.start_recording(recording_info=recording_info)
             logger.info(f"Started recording for camera group ID: {camera_group.id}")
 
+    async def discard_recording_all_groups(self) -> list["RecordingInfo"]:
+        """Stop recording for all camera groups and delete the recordings in the background."""
+        results: list[RecordingInfo] = []
+        for camera_group in self.camera_groups.values():
+            if (
+                camera_group.cameras.orchestrator.first_recording_frame_number.value
+                == -1
+            ):
+                continue
+            recording_info = await camera_group.discard_recording()
+            if recording_info is not None:
+                results.append(recording_info)
+        return results
+
     async def stop_recording_all_groups(
         self,
     ) -> list[tuple["RecordingInfo", "RecordingTimestampsStats"]]:

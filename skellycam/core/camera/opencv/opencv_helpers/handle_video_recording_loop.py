@@ -21,6 +21,7 @@ def handle_video_recording(
     should_finish_recording: bool,
     should_record_frame: bool,
     video_recorder: VideoRecorder | None,
+    discard: bool = False,
 ) -> VideoRecorder | None:
     if should_record_frame:
         if video_recorder is None:
@@ -43,7 +44,7 @@ def handle_video_recording(
         logger.info(
             f"Camera {config.camera_id} finishing and closing video recorder..."
         )
-        finish_recording(ipc=ipc, video_recorder=video_recorder)
+        finish_recording(ipc=ipc, video_recorder=video_recorder, discard=discard)
         video_recorder = None
         self_status.recording_in_progress.value = False
     return video_recorder

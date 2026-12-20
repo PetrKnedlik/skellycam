@@ -118,9 +118,9 @@ class VideoRecorder:
         self.video_frame_metadata.append(copy(frame.frame_metadata))
         return frame.frame_metadata.frame_number
 
-    def finish_and_close(self) -> list[np.recarray]:
+    def finish_and_close(self, discard: bool = False) -> list[np.recarray]:
         logger.debug(f"Finishing and closing VideoSaver for camera {self.camera_id}")
-        self.close()
+        self.close(discard=discard)
         return self.video_frame_metadata
 
     def _initialize_video_writer(self) -> None:
@@ -165,10 +165,12 @@ class VideoRecorder:
                     f"Current: {frame.frame_metadata.frame_number[0]}"
                 )
 
-    def close(self) -> None:
+    def close(self, discard: bool = False) -> None:
         if self.video_writer:
             self.video_writer.release()
             self.video_writer = None
+            if discard:
+                return
             measured = self._measured_framerate()
             if measured is not None and abs(measured - self.framerate) > 0.01:
                 logger.info(

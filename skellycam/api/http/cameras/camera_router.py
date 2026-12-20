@@ -239,14 +239,15 @@ async def cancel_recording(request: Request) -> list[str]:
     try:
         results = await get_or_create_camera_group_manager(
             app=request.app
-        ).stop_recording_all_groups()
-        deleted = [
-            path
-            for recording_info, _ in results
-            if (path := recording_info.delete_recording_folder())
-        ]
-        logger.info(f"Recording cancelled, deleted {deleted}")
-        return deleted
+        ).discard_recording_all_groups()
+        discarded = list(
+            dict.fromkeys(
+                str(Path(info.recording_directory) / info.recording_name)
+                for info in results
+            )
+        )
+        logger.info(f"Recording cancelled, deleting {discarded} in the background")
+        return discarded
     except Exception as e:
         logger.error(f"Error in {request.url}: {type(e).__name__} - {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))

@@ -114,19 +114,17 @@ class TestRecording:
         assert response.status_code == 422
         mock_camera_group_manager.start_recording_all_groups.assert_not_awaited()
 
-    def test_cancel_recording_deletes_folder_once_for_all_groups(
+    def test_cancel_recording_discards_without_finalizing(
         self, client, mock_camera_group_manager, tmp_path
     ):
         info = RecordingInfo(recording_directory=str(tmp_path), recording_name="take")
-        (tmp_path / "take" / "synchronized_videos").mkdir(parents=True)
-        stats = mock_camera_group_manager.stop_recording_all_groups.return_value[0][1]
-        mock_camera_group_manager.stop_recording_all_groups.return_value = [
-            (info, stats),
-            (info, stats),
-        ]
+        mock_camera_group_manager.discard_recording_all_groups = AsyncMock(
+            return_value=[info, info]
+        )
         response = client.get("/skellycam/camera/group/all/record/cancel")
         assert response.status_code == 200
         assert response.json() == [str(tmp_path / "take")]
+        mock_camera_group_manager.stop_recording_all_groups.assert_not_called()
         assert not (tmp_path / "take").exists()
 
 

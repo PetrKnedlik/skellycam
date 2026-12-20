@@ -157,6 +157,7 @@ def run_opencv_camera_loop(
                     should_finish_recording=should_finish_recording,
                     should_record_frame=should_record_frame,
                     video_recorder=camera.video_recorder,
+                    discard=bool(orchestrator.discard_recording.value),
                 )
             (cv2_video_capture, number_of_frames_outside_acceptable_range) = (
                 check_framerate_reset(

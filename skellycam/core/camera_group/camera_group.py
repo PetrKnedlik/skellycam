@@ -1,3 +1,4 @@
+import asyncio
 import multiprocessing
 from multiprocessing.sharedctypes import Synchronized
 from dataclasses import dataclass
@@ -66,6 +67,8 @@ class CameraGroup:
     shm: CameraGroupSharedMemory | None = None
     started: bool = False
     _audio_recorder: AudioRecorder | None = None
+    _recording_info: RecordingInfo | None = None
+    _discard_task: asyncio.Task | None = None
 
     @property
     def id(self) -> CameraGroupIdString:
@@ -200,6 +203,10 @@ class CameraGroup:
 
     async def start_recording(self, recording_info: RecordingInfo) -> None:
         """Start recording for the camera group."""
+        if self._discard_task is not None:
+            await self._discard_task
+            self._discard_task = None
+        self._recording_info = recording_info
         await self.cameras.pause(await_paused=True)
         logger.info("Publishing recording info message...")
         frame_count = max(
@@ -232,8 +239,7 @@ class CameraGroup:
             f"with recording name: {recording_info.recording_name}"
         )
 
-    async def stop_recording(self) -> tuple[RecordingInfo, RecordingTimestampsStats]:
-        """Stop recording for the camera group."""
+    async def _end_recording(self, discard: bool) -> None:
         logger.debug("Stopping recording for all cameras in orchestrator...")
         await self.cameras.pause(await_paused=True)
 
@@ -247,9 +253,14 @@ class CameraGroup:
             status.frame_count.value
             for status in self.cameras.orchestrator.camera_statuses.values()
         )
+        self.cameras.orchestrator.discard_recording.value = discard
         self.cameras.orchestrator.first_recording_frame_number.value = -1
         self.cameras.orchestrator.last_recording_frame_number.value = frame_count + 3
         await self.cameras.unpause(await_unpaused=True)
+
+    async def stop_recording(self) -> tuple[RecordingInfo, RecordingTimestampsStats]:
+        """Stop recording for the camera group."""
+        await self._end_recording(discard=False)
         recording_info, timestamp_stats = await finalize_recording(
             ipc=self.ipc, cameras=self.cameras, camera_configs=self.configs
         )
@@ -259,8 +270,30 @@ class CameraGroup:
         )
         return recording_info, timestamp_stats
 
+    async def discard_recording(self) -> RecordingInfo | None:
+        """Stop recording and return at once; the recording is deleted in the background."""
+        recording_info = self._recording_info
+        await self._end_recording(discard=True)
+        self._discard_task = asyncio.create_task(self._discard_recording())
+        return recording_info
+
+    async def _discard_recording(self) -> None:
+        try:
+            recording_info, _ = await await_recording_finished(
+                ipc=self.ipc, cameras=self.cameras
+            )
+            deleted = recording_info.delete_recording_folder()
+            logger.info(f"Discarded recording, deleted {deleted}")
+        except Exception:
+            logger.exception("Failed to discard recording")
+        finally:
+            self.cameras.orchestrator.discard_recording.value = False
+
     async def close(self) -> None:
         logger.debug("Closing camera group")
+        if self._discard_task is not None:
+            await self._discard_task
+            self._discard_task = None
 
         if any(
             status.recording_in_progress.value
@@ -347,11 +380,10 @@ async def await_extracted_configs(
     return extracted_configs
 
 
-async def finalize_recording(
+async def await_recording_finished(
     ipc: CameraGroupIPC,
     cameras: CameraManager,
-    camera_configs: CameraConfigs,
-) -> tuple[RecordingInfo, RecordingTimestampsStats]:
+) -> tuple[RecordingInfo, dict[CameraIdString, RecordingFinishedMessage]]:
     recording_finished_messages_by_camera: dict[
         CameraIdString, RecordingFinishedMessage | None
     ] = {camera_id: None for camera_id in cameras.orchestrator.camera_statuses.keys()}
@@ -406,11 +438,26 @@ async def finalize_recording(
     if recording_info is None:
         raise RuntimeError("No recording info received from cameras.")
 
+    return recording_info, cast(
+        "dict[CameraIdString, RecordingFinishedMessage]",
+        recording_finished_messages_by_camera,
+    )
+
+
+async def finalize_recording(
+    ipc: CameraGroupIPC,
+    cameras: CameraManager,
+    camera_configs: CameraConfigs,
+) -> tuple[RecordingInfo, RecordingTimestampsStats]:
+    (
+        recording_info,
+        recording_finished_messages_by_camera,
+    ) = await await_recording_finished(ipc=ipc, cameras=cameras)
     recording_finalizer = RecordingFinalizer.create(
         recording_info=recording_info,
         camera_configs=camera_configs,
         frame_metadatas_by_camera={
-            camera_id: cast("RecordingFinishedMessage", message).frame_metadatas
+            camera_id: message.frame_metadatas
             for camera_id, message in recording_finished_messages_by_camera.items()
         },
     )

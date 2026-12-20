@@ -18,6 +18,7 @@ class CameraOrchestrator:
     camera_statuses: dict[CameraIdString, CameraStatus]
     first_recording_frame_number: Synchronized
     last_recording_frame_number: Synchronized
+    discard_recording: Synchronized
 
     @property
     def camera_ids(self) -> list[CameraIdString]:
@@ -31,6 +32,7 @@ class CameraOrchestrator:
             camera_statuses=camera_statuses,
             first_recording_frame_number=multiprocessing.Value("q", -1),
             last_recording_frame_number=multiprocessing.Value("q", -1),
+            discard_recording=multiprocessing.Value("b", False),
         )
 
     @property

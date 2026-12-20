@@ -52,11 +52,13 @@ def check_for_new_recording_info(
             wait_1ms()
 
 
-def finish_recording(ipc: CameraGroupIPC, video_recorder: VideoRecorder) -> None:
+def finish_recording(
+    ipc: CameraGroupIPC, video_recorder: VideoRecorder, discard: bool = False
+) -> None:
     logger.debug(
         f"Camera {video_recorder.camera_id} finishing recording: {video_recorder.recording_info.recording_name}"
     )
-    frame_metadatas = video_recorder.finish_and_close()
+    frame_metadatas = video_recorder.finish_and_close(discard=discard)
     ipc.pubsub.topics[TopicTypes.RECORDING_FINISHED].publish(
         RecordingFinishedMessage(
             recording_info=video_recorder.recording_info,
