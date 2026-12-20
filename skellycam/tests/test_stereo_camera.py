@@ -137,6 +137,27 @@ def test_stereo_grab_fills_both_cameras_in_lockstep() -> None:
     assert (right.image[0][100:] == 2).all()
 
 
+def test_stereo_grab_serves_one_lens_alone() -> None:
+    config = CameraConfig(camera_id="abcdR", camera_index=1)
+    validate_camera_configs({config.camera_id: config})
+    rec_array = np.recarray(1, dtype=create_frame_dtype(config))
+    rec_array.frame_metadata.camera_info[0] = config.to_frame_camera_info()
+    rec_array.frame_metadata.frame_number[0] = -1
+    stereo_frame = np.zeros(
+        (OV580_FRAME_SIZE[1], OV580_FRAME_SIZE[0], 3), dtype=np.uint8
+    )
+
+    assert inspect.unwrap(opencv_get_frame)(
+        cap=_FakeStereoCapture(),
+        frame_rec_arrays=[rec_array],
+        stereo_sides=[config.stereo_side],
+        stereo_frame=stereo_frame,
+    )
+
+    assert rec_array.frame_metadata.frame_number[0] == 0
+    assert (rec_array.image[0][100:] == 2).all()
+
+
 def test_stereo_config_side_and_resolution_from_id() -> None:
     config = CameraConfig(camera_id="abcdR", camera_index=3)
     assert config.stereo_side == "R"
